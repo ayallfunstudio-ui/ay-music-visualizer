@@ -1,0 +1,13 @@
+{
+  "name": "ay-music-visualizer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AY Music Visualizer — Offline WebCodecs Visualizer Studio",
+  "main": "server.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.js"
+  }
+}
