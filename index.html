@@ -1857,12 +1857,11 @@ progress.export-progress::-moz-progress-bar {
 
 <div id="installAppBar" class="install-app-bar" hidden>
   <div class="install-app-copy">
-    <span class="install-app-title">Get AY Music Visualizer on Android</span>
-    <span class="install-app-hint" id="installAppHint">Install full-screen from Chrome or download the APK directly.</span>
+    <span class="install-app-title">Install AY Music Visualizer</span>
+    <span class="install-app-hint" id="installAppHint">Add to your phone as a fast, full-screen app — no APK warning, instant updates.</span>
   </div>
   <div class="install-app-actions">
     <button type="button" id="pwaInstallBtn" class="install-app-btn">📲 Install App</button>
-    <a id="downloadApkBtn" class="apk-download-btn" href="/download/ay-music-visualizer.apk" download="AY-Music-Visualizer-v3.0.apk">⬇ Download APK</a>
     <button type="button" id="dismissInstallBar" class="install-bar-close" aria-label="Dismiss">&times;</button>
   </div>
 </div>
@@ -12817,11 +12816,10 @@ async function exportOfflineVideo(opts) {
 
 </script>
 <script>
-/* AY Music Visualizer — PWA Install Prompt & Android APK Download Bar (v3.0) */
+/* AY Music Visualizer — PWA Install Prompt (v3.0) */
 (() => {
   const bar = document.getElementById('installAppBar');
   const installBtn = document.getElementById('pwaInstallBtn');
-  const apkBtn = document.getElementById('downloadApkBtn');
   const dismissBtn = document.getElementById('dismissInstallBar');
   const hintEl = document.getElementById('installAppHint');
 
@@ -12837,13 +12835,13 @@ async function exportOfflineVideo(opts) {
     });
   }
 
-  // Hide install bar when already inside the installed Android app / TWA
+  // Hide install bar when already running inside the installed app / standalone PWA
   if (!bar || isStandalone) {
     if (bar) bar.hidden = true;
     return;
   }
 
-  const DISMISS_KEY = 'ay_mv_install_bar_dismissed_v1';
+  const DISMISS_KEY = 'ay_mv_install_bar_dismissed_v2';
   let dismissed = false;
   try { dismissed = sessionStorage.getItem(DISMISS_KEY) === '1'; } catch (_) {}
   if (!dismissed) bar.hidden = false;
@@ -12857,7 +12855,7 @@ async function exportOfflineVideo(opts) {
       installBtn.hidden = false;
       installBtn.textContent = '📲 Install App';
     }
-    if (hintEl) hintEl.textContent = 'Install as a full-screen app or download the Android APK directly.';
+    if (hintEl) hintEl.textContent = 'Install as a full-screen app right from Chrome — instant updates, zero warnings.';
   });
 
   window.addEventListener('appinstalled', () => {
@@ -12882,14 +12880,8 @@ async function exportOfflineVideo(opts) {
       if (hintEl) {
         hintEl.textContent = isIOS
           ? 'On iPhone/iPad Safari: tap Share → Add to Home Screen.'
-          : 'In Chrome menu (⋮), tap "Install app" or use "Download APK" for Android.';
+          : 'In Chrome menu (⋮), tap "Install app" or "Add to Home screen".';
       }
-    });
-  }
-
-  if (apkBtn) {
-    apkBtn.addEventListener('click', () => {
-      if (hintEl) hintEl.textContent = 'Downloading AY Music Visualizer APK… Open it after download to install.';
     });
   }
 

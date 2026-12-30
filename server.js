@@ -444,30 +444,6 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  // Direct Android APK download for web visitors
-  if (urlPath === '/download/ay-music-visualizer.apk') {
-    const apkPath = path.join(__dirname, 'download', 'ay-music-visualizer.apk');
-    if (fs.existsSync(apkPath)) {
-      const stat = fs.statSync(apkPath);
-      res.writeHead(200, {
-        'Content-Type': 'application/vnd.android.package-archive',
-        'Content-Length': String(stat.size),
-        'Content-Disposition': 'attachment; filename="AY-Music-Visualizer-v3.0.apk"',
-        'Cache-Control': 'public, max-age=300',
-        'X-Content-Type-Options': 'nosniff'
-      });
-      if (req.method === 'HEAD') {
-        res.end();
-        return;
-      }
-      fs.createReadStream(apkPath).pipe(res);
-      return;
-    }
-    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-    res.end('APK not available yet');
-    return;
-  }
-
   res.writeHead(200, {
     'Content-Type': 'text/html; charset=utf-8',
     'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',

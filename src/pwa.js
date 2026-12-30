@@ -1,8 +1,7 @@
-/* AY Music Visualizer — PWA Install Prompt & Android APK Download Bar (v3.0) */
+/* AY Music Visualizer — PWA Install Prompt (v3.0) */
 (() => {
   const bar = document.getElementById('installAppBar');
   const installBtn = document.getElementById('pwaInstallBtn');
-  const apkBtn = document.getElementById('downloadApkBtn');
   const dismissBtn = document.getElementById('dismissInstallBar');
   const hintEl = document.getElementById('installAppHint');
 
@@ -18,13 +17,13 @@
     });
   }
 
-  // Hide install bar when already inside the installed Android app / TWA
+  // Hide install bar when already running inside the installed app / standalone PWA
   if (!bar || isStandalone) {
     if (bar) bar.hidden = true;
     return;
   }
 
-  const DISMISS_KEY = 'ay_mv_install_bar_dismissed_v1';
+  const DISMISS_KEY = 'ay_mv_install_bar_dismissed_v2';
   let dismissed = false;
   try { dismissed = sessionStorage.getItem(DISMISS_KEY) === '1'; } catch (_) {}
   if (!dismissed) bar.hidden = false;
@@ -38,7 +37,7 @@
       installBtn.hidden = false;
       installBtn.textContent = '📲 Install App';
     }
-    if (hintEl) hintEl.textContent = 'Install as a full-screen app or download the Android APK directly.';
+    if (hintEl) hintEl.textContent = 'Install as a full-screen app right from Chrome — instant updates, zero warnings.';
   });
 
   window.addEventListener('appinstalled', () => {
@@ -63,14 +62,8 @@
       if (hintEl) {
         hintEl.textContent = isIOS
           ? 'On iPhone/iPad Safari: tap Share → Add to Home Screen.'
-          : 'In Chrome menu (⋮), tap "Install app" or use "Download APK" for Android.';
+          : 'In Chrome menu (⋮), tap "Install app" or "Add to Home screen".';
       }
-    });
-  }
-
-  if (apkBtn) {
-    apkBtn.addEventListener('click', () => {
-      if (hintEl) hintEl.textContent = 'Downloading AY Music Visualizer APK… Open it after download to install.';
     });
   }
 

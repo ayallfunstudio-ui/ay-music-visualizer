@@ -76,12 +76,11 @@ html = f"""<!doctype html>
 
 <div id="installAppBar" class="install-app-bar" hidden>
   <div class="install-app-copy">
-    <span class="install-app-title">Get AY Music Visualizer on Android</span>
-    <span class="install-app-hint" id="installAppHint">Install full-screen from Chrome or download the APK directly.</span>
+    <span class="install-app-title">Install AY Music Visualizer</span>
+    <span class="install-app-hint" id="installAppHint">Add to your phone as a fast, full-screen app — no APK warning, instant updates.</span>
   </div>
   <div class="install-app-actions">
     <button type="button" id="pwaInstallBtn" class="install-app-btn">📲 Install App</button>
-    <a id="downloadApkBtn" class="apk-download-btn" href="/download/ay-music-visualizer.apk" download="AY-Music-Visualizer-v3.0.apk">⬇ Download APK</a>
     <button type="button" id="dismissInstallBar" class="install-bar-close" aria-label="Dismiss">&times;</button>
   </div>
 </div>
