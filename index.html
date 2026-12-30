@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#061f24">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AY Visualizer">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="data:image/png;base64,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">
 <title>AY MUSIC VISUALIZER</title>
 <style>
@@ -1741,6 +1747,82 @@ progress.export-progress::-moz-progress-bar {
 
 
 
+/* Compact Install App & Direct Android APK Banner (hidden automatically inside installed app / TWA) */
+.install-app-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(32, 212, 189, 0.32);
+  background: linear-gradient(90deg, rgba(8, 38, 44, 0.94), rgba(20, 26, 46, 0.94));
+}
+.install-app-bar[hidden] { display: none !important; }
+.install-app-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 180px;
+  flex: 1;
+}
+.install-app-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #effffc;
+  letter-spacing: 0.02em;
+}
+.install-app-hint {
+  font-size: 11.5px;
+  color: #9ec0c7;
+}
+.install-app-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.install-app-btn,
+.apk-download-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f3ffff;
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+.install-app-btn {
+  background: linear-gradient(135deg, #20d4bd, #0ea5a3);
+  border-color: rgba(32, 212, 189, 0.6);
+  color: #03211e;
+}
+.apk-download-btn {
+  background: linear-gradient(135deg, #ff7a18, #e61d27);
+  border-color: rgba(255, 160, 120, 0.45);
+  color: #fff;
+}
+.install-app-btn:active,
+.apk-download-btn:active { transform: scale(0.97); }
+.install-bar-close {
+  border: 0;
+  background: transparent;
+  color: #8eb0b8;
+  font-size: 18px;
+  line-height: 1;
+  padding: 2px 6px;
+  cursor: pointer;
+}
+.install-bar-close:hover { color: #fff; }
+
 </style>
 </head>
 <body class="intro-lock">
@@ -1772,6 +1854,18 @@ progress.export-progress::-moz-progress-bar {
     </div>
   </div>
 </header>
+
+<div id="installAppBar" class="install-app-bar" hidden>
+  <div class="install-app-copy">
+    <span class="install-app-title">Get AY Music Visualizer on Android</span>
+    <span class="install-app-hint" id="installAppHint">Install full-screen from Chrome or download the APK directly.</span>
+  </div>
+  <div class="install-app-actions">
+    <button type="button" id="pwaInstallBtn" class="install-app-btn">📲 Install App</button>
+    <a id="downloadApkBtn" class="apk-download-btn" href="/download/ay-music-visualizer.apk" download="AY-Music-Visualizer-v3.0.apk">⬇ Download APK</a>
+    <button type="button" id="dismissInstallBar" class="install-bar-close" aria-label="Dismiss">&times;</button>
+  </div>
+</div>
 
 <section class="panel" id="uploadPanel">
   <div class="panel-head-row">
@@ -2267,6 +2361,7 @@ progress.export-progress::-moz-progress-bar {
 <div class="footer">
   <span class="privacy-tag">🔒 We do not save or store any of your files.</span>
   <span>AY MUSIC VISUALIZER · BY ALLFUN STUDIO · v3.0</span>
+  <a href="/privacy" class="replay-intro-btn" style="text-decoration:none">Privacy Policy</a>
   <button type="button" id="footerFeedbackBtn" class="replay-intro-btn">Feedback</button>
   <button type="button" id="replayIntro" class="replay-intro-btn">↻ Replay Intro</button>
 </div>
@@ -12633,6 +12728,92 @@ async function exportOfflineVideo(opts) {
       };
     }
   };
+})();
+
+</script>
+<script>
+/* AY Music Visualizer — PWA Install Prompt & Android APK Download Bar (v3.0) */
+(() => {
+  const bar = document.getElementById('installAppBar');
+  const installBtn = document.getElementById('pwaInstallBtn');
+  const apkBtn = document.getElementById('downloadApkBtn');
+  const dismissBtn = document.getElementById('dismissInstallBar');
+  const hintEl = document.getElementById('installAppHint');
+
+  const isStandalone =
+    (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+    window.navigator.standalone === true ||
+    (document.referrer && document.referrer.startsWith('android-app://'));
+
+  // Register Service Worker on HTTPS / localhost for real Android Chrome installability
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+    });
+  }
+
+  // Hide install bar when already inside the installed Android app / TWA
+  if (!bar || isStandalone) {
+    if (bar) bar.hidden = true;
+    return;
+  }
+
+  const DISMISS_KEY = 'ay_mv_install_bar_dismissed_v1';
+  let dismissed = false;
+  try { dismissed = sessionStorage.getItem(DISMISS_KEY) === '1'; } catch (_) {}
+  if (!dismissed) bar.hidden = false;
+
+  let deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (!dismissed) bar.hidden = false;
+    if (installBtn) {
+      installBtn.hidden = false;
+      installBtn.textContent = '📲 Install App';
+    }
+    if (hintEl) hintEl.textContent = 'Install as a full-screen app or download the Android APK directly.';
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    if (bar) bar.hidden = true;
+    const msg = document.getElementById('message');
+    if (msg) {
+      msg.classList.remove('error');
+      msg.textContent = 'AY Music Visualizer installed! Open it anytime from your home screen.';
+    }
+  });
+
+  if (installBtn) {
+    installBtn.addEventListener('click', async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        try { await deferredPrompt.userChoice; } catch (_) {}
+        deferredPrompt = null;
+        return;
+      }
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+      if (hintEl) {
+        hintEl.textContent = isIOS
+          ? 'On iPhone/iPad Safari: tap Share → Add to Home Screen.'
+          : 'In Chrome menu (⋮), tap "Install app" or use "Download APK" for Android.';
+      }
+    });
+  }
+
+  if (apkBtn) {
+    apkBtn.addEventListener('click', () => {
+      if (hintEl) hintEl.textContent = 'Downloading AY Music Visualizer APK… Open it after download to install.';
+    });
+  }
+
+  if (dismissBtn) {
+    dismissBtn.addEventListener('click', () => {
+      bar.hidden = true;
+      try { sessionStorage.setItem(DISMISS_KEY, '1'); } catch (_) {}
+    });
+  }
 })();
 
 </script>

@@ -17,6 +17,7 @@ export_engine = (SRC / 'export_engine.js').read_text(encoding='utf-8')
 app_js = (SRC / 'app.js').read_text(encoding='utf-8')
 intro_js = (SRC / 'intro.js').read_text(encoding='utf-8')
 monetization_js = (SRC / 'monetization.js').read_text(encoding='utf-8')
+pwa_js = (SRC / 'pwa.js').read_text(encoding='utf-8')
 
 # Escape any accidental </script> sequences inside inlined JS
 def safe_js(s: str) -> str:
@@ -31,6 +32,12 @@ html = f"""<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#061f24">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AY Visualizer">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="{LOGO_DATA_URL}">
 <title>AY MUSIC VISUALIZER</title>
 <style>
@@ -66,6 +73,18 @@ html = f"""<!doctype html>
     </div>
   </div>
 </header>
+
+<div id="installAppBar" class="install-app-bar" hidden>
+  <div class="install-app-copy">
+    <span class="install-app-title">Get AY Music Visualizer on Android</span>
+    <span class="install-app-hint" id="installAppHint">Install full-screen from Chrome or download the APK directly.</span>
+  </div>
+  <div class="install-app-actions">
+    <button type="button" id="pwaInstallBtn" class="install-app-btn">📲 Install App</button>
+    <a id="downloadApkBtn" class="apk-download-btn" href="/download/ay-music-visualizer.apk" download="AY-Music-Visualizer-v3.0.apk">⬇ Download APK</a>
+    <button type="button" id="dismissInstallBar" class="install-bar-close" aria-label="Dismiss">&times;</button>
+  </div>
+</div>
 
 <section class="panel" id="uploadPanel">
   <div class="panel-head-row">
@@ -561,6 +580,7 @@ html = f"""<!doctype html>
 <div class="footer">
   <span class="privacy-tag">🔒 We do not save or store any of your files.</span>
   <span>AY MUSIC VISUALIZER · BY ALLFUN STUDIO · v3.0</span>
+  <a href="/privacy" class="replay-intro-btn" style="text-decoration:none">Privacy Policy</a>
   <button type="button" id="footerFeedbackBtn" class="replay-intro-btn">Feedback</button>
   <button type="button" id="replayIntro" class="replay-intro-btn">↻ Replay Intro</button>
 </div>
@@ -720,6 +740,9 @@ html = f"""<!doctype html>
 </script>
 <script>
 {safe_js(app_js)}
+</script>
+<script>
+{safe_js(pwa_js)}
 </script>
 </body>
 </html>

@@ -1731,3 +1731,79 @@ progress.export-progress::-moz-progress-bar {
 }
 
 
+
+/* Compact Install App & Direct Android APK Banner (hidden automatically inside installed app / TWA) */
+.install-app-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(32, 212, 189, 0.32);
+  background: linear-gradient(90deg, rgba(8, 38, 44, 0.94), rgba(20, 26, 46, 0.94));
+}
+.install-app-bar[hidden] { display: none !important; }
+.install-app-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 180px;
+  flex: 1;
+}
+.install-app-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #effffc;
+  letter-spacing: 0.02em;
+}
+.install-app-hint {
+  font-size: 11.5px;
+  color: #9ec0c7;
+}
+.install-app-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.install-app-btn,
+.apk-download-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f3ffff;
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+.install-app-btn {
+  background: linear-gradient(135deg, #20d4bd, #0ea5a3);
+  border-color: rgba(32, 212, 189, 0.6);
+  color: #03211e;
+}
+.apk-download-btn {
+  background: linear-gradient(135deg, #ff7a18, #e61d27);
+  border-color: rgba(255, 160, 120, 0.45);
+  color: #fff;
+}
+.install-app-btn:active,
+.apk-download-btn:active { transform: scale(0.97); }
+.install-bar-close {
+  border: 0;
+  background: transparent;
+  color: #8eb0b8;
+  font-size: 18px;
+  line-height: 1;
+  padding: 2px 6px;
+  cursor: pointer;
+}
+.install-bar-close:hover { color: #fff; }

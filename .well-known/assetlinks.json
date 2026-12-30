@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.ayallfunstudio.musicvisualizer",
+      "sha256_cert_fingerprints": [
+        "71:58:D6:4C:B8:BF:BA:2A:80:8C:E4:84:6F:F9:B0:35:31:71:0F:10:C6:65:4B:9E:21:ED:30:C0:06:D0:68:4A"
+      ]
+    }
+  }
+]

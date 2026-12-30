@@ -249,6 +249,116 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  // Digital Asset Links for Google Play Store / Trusted Web Activity verification
+  if (urlPath === '/.well-known/assetlinks.json') {
+    const assetLinksPath = path.join(__dirname, '.well-known', 'assetlinks.json');
+    let list = [];
+    try { list = JSON.parse(fs.readFileSync(assetLinksPath, 'utf8')); } catch (_) {}
+    const extraFp = (process.env.PLAY_APP_SIGNING_SHA256 || '').trim();
+    if (extraFp && list[0] && list[0].target && Array.isArray(list[0].target.sha256_cert_fingerprints)) {
+      extraFp.split(',').map(s => s.trim()).filter(Boolean).forEach(fp => {
+        if (!list[0].target.sha256_cert_fingerprints.includes(fp)) {
+          list[0].target.sha256_cert_fingerprints.push(fp);
+        }
+      });
+    }
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'public, max-age=300',
+      'X-Content-Type-Options': 'nosniff'
+    });
+    res.end(req.method === 'HEAD' ? undefined : JSON.stringify(list, null, 2));
+    return;
+  }
+
+  // PWA Web App Manifest
+  if (urlPath === '/manifest.webmanifest') {
+    const mf = path.join(__dirname, 'manifest.webmanifest');
+    if (fs.existsSync(mf)) {
+      res.writeHead(200, {
+        'Content-Type': 'application/manifest+json; charset=utf-8',
+        'Cache-Control': 'public, max-age=3600',
+        'X-Content-Type-Options': 'nosniff'
+      });
+      res.end(req.method === 'HEAD' ? undefined : fs.readFileSync(mf));
+      return;
+    }
+  }
+
+  // Service Worker (always revalidate so updates propagate promptly)
+  if (urlPath === '/sw.js') {
+    const sw = path.join(__dirname, 'sw.js');
+    if (fs.existsSync(sw)) {
+      res.writeHead(200, {
+        'Content-Type': 'application/javascript; charset=utf-8',
+        'Service-Worker-Allowed': '/',
+        'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
+        'X-Content-Type-Options': 'nosniff'
+      });
+      res.end(req.method === 'HEAD' ? undefined : fs.readFileSync(sw));
+      return;
+    }
+  }
+
+  // PWA Icons (strictly allowlisted filenames only)
+  if (urlPath.startsWith('/icons/')) {
+    const allowedIcons = new Set(['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']);
+    const fname = path.basename(urlPath);
+    if (allowedIcons.has(fname)) {
+      const iconPath = path.join(__dirname, 'icons', fname);
+      if (fs.existsSync(iconPath)) {
+        res.writeHead(200, {
+          'Content-Type': 'image/png',
+          'Cache-Control': 'public, max-age=86400',
+          'X-Content-Type-Options': 'nosniff'
+        });
+        res.end(req.method === 'HEAD' ? undefined : fs.readFileSync(iconPath));
+        return;
+      }
+    }
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Not Found');
+    return;
+  }
+
+  // Privacy Policy (required for Google Play Console listing)
+  if (urlPath === '/privacy' || urlPath === '/privacy/') {
+    const pp = path.join(__dirname, 'privacy.html');
+    if (fs.existsSync(pp)) {
+      res.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'public, max-age=3600',
+        'X-Content-Type-Options': 'nosniff'
+      });
+      res.end(req.method === 'HEAD' ? undefined : fs.readFileSync(pp));
+      return;
+    }
+  }
+
+  // Direct Android APK download for web visitors
+  if (urlPath === '/download/ay-music-visualizer.apk') {
+    const apkPath = path.join(__dirname, 'download', 'ay-music-visualizer.apk');
+    if (fs.existsSync(apkPath)) {
+      const stat = fs.statSync(apkPath);
+      res.writeHead(200, {
+        'Content-Type': 'application/vnd.android.package-archive',
+        'Content-Length': String(stat.size),
+        'Content-Disposition': 'attachment; filename="AY-Music-Visualizer-v3.0.apk"',
+        'Cache-Control': 'public, max-age=300',
+        'X-Content-Type-Options': 'nosniff'
+      });
+      if (req.method === 'HEAD') {
+        res.end();
+        return;
+      }
+      fs.createReadStream(apkPath).pipe(res);
+      return;
+    }
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('APK not available yet');
+    return;
+  }
+
   res.writeHead(200, {
     'Content-Type': 'text/html; charset=utf-8',
     'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
