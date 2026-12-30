@@ -59,10 +59,39 @@
     abortCtrl: null,
     lastResultUrl: null,
     lastResultFile: null,
-    lastResultName: ''
+    lastResultName: '',
+    // v3.0 Pro preset & creator customization state (defaults preserved!)
+    customText: {
+      show: false,
+      text: '',
+      font: 'sans',
+      size: 100,
+      color: '#ffffff',
+      outlineColor: '#000000',
+      outlineWidth: 3,
+      spacing: 1,
+      opacity: 100,
+      align: 'center',
+      pos: 'center',
+      shadow: true,
+      glow: true
+    },
+    hpColor: '#20d4bd',
+    hpGlow: '#ff9b38',
+    logoOpts: {
+      size: 100,
+      opacity: 100,
+      x: 50,
+      y: 50,
+      ringColor: '#20d4bd',
+      glow: 45,
+      rings: true
+    },
+    logoPreviewUrl: null,
+    _activeExportProAuthorized: false
   };
 
-  // --- Populate 26 presets ---
+  // --- Populate 26 existing presets (unchanged!) ---
   const presetsEl = $('presets');
   AY_PRESETS.forEach((name, i) => {
     const b = document.createElement('button');
@@ -74,15 +103,208 @@
     presetsEl.append(b);
   });
 
+  // --- Populate 19 NEW PRESETS (Pro-only > ₹49) with preview thumbnails ---
+  const newPresetsEl = $('newPresetsGrid');
+  const proThumbCanvases = [];
+  function refreshProThumbnails() {
+    if (typeof drawProPresetThumbnail !== 'function') return;
+    proThumbCanvases.forEach(({ canvas: tc, name }) => {
+      try { drawProPresetThumbnail(tc, name, state.c1, state.c2); } catch (_) {}
+    });
+  }
+  if (newPresetsEl && typeof AY_NEW_PRESETS !== 'undefined') {
+    AY_NEW_PRESETS.forEach(item => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'pro-preset-card';
+      card.dataset.proPreset = item.name;
+      card.setAttribute('aria-label', `${item.name} (${item.group}) — Pro preset`);
+
+      const wrap = document.createElement('div');
+      wrap.className = 'pro-thumb-wrap';
+      const tc = document.createElement('canvas');
+      tc.className = 'pro-thumb-canvas';
+      tc.width = 240;
+      tc.height = 150;
+      const badge = document.createElement('span');
+      badge.className = 'pro-badge';
+      badge.textContent = 'PRO';
+      const lock = document.createElement('span');
+      lock.className = 'pro-lock-chip';
+      lock.setAttribute('aria-hidden', 'true');
+      lock.textContent = '🔒';
+      wrap.append(tc, badge, lock);
+
+      const meta = document.createElement('div');
+      meta.className = 'pro-card-meta';
+      const nm = document.createElement('span');
+      nm.className = 'pro-card-name';
+      nm.textContent = item.name;
+      const grp = document.createElement('span');
+      grp.className = 'pro-card-group';
+      grp.textContent = item.group;
+      meta.append(nm, grp);
+
+      card.append(wrap, meta);
+      card.onclick = () => selectPreset(item.name);
+      newPresetsEl.append(card);
+      proThumbCanvases.push({ canvas: tc, name: item.name });
+    });
+    refreshProThumbnails();
+  }
+
+  function isProUnlocked() {
+    return !!(window.AY_PRO_AUTH && typeof window.AY_PRO_AUTH.isEligible === 'function' && window.AY_PRO_AUTH.isEligible());
+  }
+
+  function syncProUiState(st) {
+    const unlocked = !!(st && st.eligible);
+    document.querySelectorAll('.pro-preset-card').forEach(card => {
+      card.classList.toggle('is-unlocked', unlocked);
+    });
+    const pill = $('newPresetsStatusPill');
+    if (pill) {
+      pill.textContent = unlocked ? '19 PRO · UNLOCKED' : '19 PRO · > ₹49';
+      pill.classList.toggle('unlocked', unlocked);
+    }
+    const ctBadge = $('ctProBadge');
+    if (ctBadge) {
+      ctBadge.textContent = unlocked ? 'PRO UNLOCKED' : 'PRO';
+      ctBadge.classList.toggle('unlocked', unlocked);
+    }
+    const ccBadge = $('ccProBadge');
+    if (ccBadge) {
+      ccBadge.textContent = unlocked ? 'PRO UNLOCKED' : 'PRO';
+      ccBadge.classList.toggle('unlocked', unlocked);
+    }
+    const ctBanner = $('ctLockBanner');
+    if (ctBanner) ctBanner.hidden = unlocked;
+    const ccBanner = $('ccLockBanner');
+    if (ccBanner) ccBanner.hidden = unlocked;
+    const ctFs = $('customTextFieldset');
+    if (ctFs) ctFs.disabled = !unlocked;
+    const ccFs = $('creatorControlsFieldset');
+    if (ccFs) ccFs.disabled = !unlocked;
+
+    // Never interrupt an already-running export; only revert live preview selection if expired/locked
+    if (!unlocked && !state.exporting && typeof isNewProPreset === 'function' && isNewProPreset(state.style)) {
+      state.style = 'NCS Circle';
+      document.querySelectorAll('.preset').forEach(x => x.classList.toggle('active', x.dataset.preset === 'NCS Circle'));
+      document.querySelectorAll('.pro-preset-card').forEach(x => x.classList.remove('active'));
+      const lbl = $('activePresetLabel');
+      if (lbl) lbl.textContent = 'NCS Circle';
+      const sum = $('settingsSummary');
+      if (sum) sum.textContent = 'NCS Circle';
+    }
+  }
+  window.AY_ON_PRO_CHANGE = syncProUiState;
+  syncProUiState(window.AY_PRO_AUTH ? window.AY_PRO_AUTH.getStatus() : { eligible: false });
+
   function selectPreset(name) {
-    if (!AY_PRESETS.includes(name)) return;
+    const isOld = AY_PRESETS.includes(name);
+    const isNew = typeof isNewProPreset === 'function' && isNewProPreset(name);
+    if (!isOld && !isNew) return;
+    if (isNew && !isProUnlocked()) {
+      if (window.AY_PRO_AUTH && typeof window.AY_PRO_AUTH.openUpgradeForPreset === 'function') {
+        window.AY_PRO_AUTH.openUpgradeForPreset(name);
+      }
+      setMsg(`${name} requires an active Pro subscription priced above ₹49.`, true);
+      return;
+    }
     state.style = name;
     document.querySelectorAll('.preset').forEach(x => x.classList.toggle('active', x.dataset.preset === name));
+    document.querySelectorAll('.pro-preset-card').forEach(x => x.classList.toggle('active', x.dataset.proPreset === name));
     const lbl = $('activePresetLabel');
     if (lbl) lbl.textContent = name;
     const sum = $('settingsSummary');
     if (sum) sum.textContent = name;
+    if (name === 'KINETIC TYPOGRAPHY' && $('customTextDetails')) {
+      $('customTextDetails').open = true;
+    } else if ((name === 'HEADPHONE REACTOR' || name === 'LOGO REACTOR') && $('creatorControlsDetails')) {
+      $('creatorControlsDetails').open = true;
+    }
   }
+
+  // Wire Upgrade to Pro buttons inside locked panels
+  document.querySelectorAll('[data-open-pro]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (window.AY_PRO_AUTH && typeof window.AY_PRO_AUTH.openUpgradeForPreset === 'function') {
+        window.AY_PRO_AUTH.openUpgradeForPreset(btn.dataset.openPro || 'PRO PRESETS');
+      }
+    });
+  });
+
+  // Wire compact expandable CUSTOM TEXT editor controls
+  if ($('ctShow')) $('ctShow').addEventListener('change', e => { state.customText.show = !!e.target.checked; });
+  if ($('ctText')) $('ctText').addEventListener('input', e => {
+    state.customText.text = e.target.value;
+    if (e.target.value.trim() && $('ctShow') && !$('ctShow').checked && state.style === 'KINETIC TYPOGRAPHY') {
+      $('ctShow').checked = true;
+      state.customText.show = true;
+    }
+  });
+  if ($('ctFont')) $('ctFont').addEventListener('change', e => { state.customText.font = e.target.value; });
+  if ($('ctSize')) $('ctSize').addEventListener('input', e => {
+    state.customText.size = +e.target.value;
+    if ($('ctSizeVal')) $('ctSizeVal').textContent = e.target.value + '%';
+  });
+  if ($('ctColor')) $('ctColor').addEventListener('input', e => { state.customText.color = e.target.value; });
+  if ($('ctOutlineColor')) $('ctOutlineColor').addEventListener('input', e => { state.customText.outlineColor = e.target.value; });
+  if ($('ctOutlineW')) $('ctOutlineW').addEventListener('input', e => {
+    state.customText.outlineWidth = +e.target.value;
+    if ($('ctOutlineWVal')) $('ctOutlineWVal').textContent = e.target.value + 'px';
+  });
+  if ($('ctSpacing')) $('ctSpacing').addEventListener('input', e => {
+    state.customText.spacing = +e.target.value;
+    if ($('ctSpacingVal')) $('ctSpacingVal').textContent = e.target.value + 'px';
+  });
+  if ($('ctOpacity')) $('ctOpacity').addEventListener('input', e => {
+    state.customText.opacity = +e.target.value;
+    if ($('ctOpacityVal')) $('ctOpacityVal').textContent = e.target.value + '%';
+  });
+  document.querySelectorAll('[data-ctalign]').forEach(btn => {
+    btn.onclick = () => {
+      state.customText.align = btn.dataset.ctalign;
+      document.querySelectorAll('[data-ctalign]').forEach(x => x.classList.toggle('active', x === btn));
+    };
+  });
+  document.querySelectorAll('[data-ctpos]').forEach(btn => {
+    btn.onclick = () => {
+      state.customText.pos = btn.dataset.ctpos;
+      document.querySelectorAll('[data-ctpos]').forEach(x => x.classList.toggle('active', x === btn));
+    };
+  });
+  if ($('ctShadow')) $('ctShadow').addEventListener('change', e => { state.customText.shadow = !!e.target.checked; });
+  if ($('ctGlow')) $('ctGlow').addEventListener('change', e => { state.customText.glow = !!e.target.checked; });
+
+  // Wire Headphone Reactor & Logo Reactor controls
+  if ($('hpColor')) $('hpColor').addEventListener('input', e => { state.hpColor = e.target.value; });
+  if ($('hpGlow')) $('hpGlow').addEventListener('input', e => { state.hpGlow = e.target.value; });
+  if ($('lrSize')) $('lrSize').addEventListener('input', e => {
+    state.logoOpts.size = +e.target.value;
+    if ($('lrSizeVal')) $('lrSizeVal').textContent = e.target.value + '%';
+  });
+  if ($('lrOpacity')) $('lrOpacity').addEventListener('input', e => {
+    state.logoOpts.opacity = +e.target.value;
+    if ($('lrOpacityVal')) $('lrOpacityVal').textContent = e.target.value + '%';
+  });
+  if ($('lrX')) $('lrX').addEventListener('input', e => {
+    state.logoOpts.x = +e.target.value;
+    if ($('lrXVal')) $('lrXVal').textContent = e.target.value + '%';
+  });
+  if ($('lrY')) $('lrY').addEventListener('input', e => {
+    state.logoOpts.y = +e.target.value;
+    if ($('lrYVal')) $('lrYVal').textContent = e.target.value + '%';
+  });
+  if ($('lrRingColor')) $('lrRingColor').addEventListener('input', e => { state.logoOpts.ringColor = e.target.value; });
+  if ($('lrGlow')) $('lrGlow').addEventListener('input', e => {
+    state.logoOpts.glow = +e.target.value;
+    if ($('lrGlowVal')) $('lrGlowVal').textContent = e.target.value + '%';
+  });
+  if ($('lrRings')) $('lrRings').addEventListener('change', e => { state.logoOpts.rings = !!e.target.checked; });
+  if ($('lrRemoveLogo')) $('lrRemoveLogo').addEventListener('click', () => {
+    if ($('removeLogo')) $('removeLogo').click();
+  });
 
   // --- Populate 10 colour palettes ---
   const palettes = [
@@ -107,6 +329,7 @@
       state.c2 = b;
       $('c1').value = a;
       $('c2').value = b;
+      refreshProThumbnails();
     };
     $('palettes').append(el);
   });
@@ -385,7 +608,25 @@
     state.cover = im; setMsg('Cover image loaded.');
   });
   const handleLogoFile = f => fileImage(f, 'logoStatus', im => {
-    state.logo = im; setMsg('Logo loaded.');
+    state.logo = im;
+    if (state.logoPreviewUrl) {
+      try { URL.revokeObjectURL(state.logoPreviewUrl); } catch (_) {}
+      state.logoPreviewUrl = null;
+    }
+    const thumbBox = $('logoUploadThumb');
+    const thumbImg = $('logoThumbImg');
+    const thumbName = $('logoThumbName');
+    if (thumbBox && thumbImg) {
+      try {
+        state.logoPreviewUrl = URL.createObjectURL(f);
+        thumbImg.src = state.logoPreviewUrl;
+      } catch (_) {
+        thumbImg.src = im.src || '';
+      }
+      if (thumbName) thumbName.textContent = f.name || 'Logo ready';
+      thumbBox.hidden = false;
+    }
+    setMsg('Logo loaded (transparency preserved).');
   });
 
   $('bgFile').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) handleBgFile(f); });
@@ -423,6 +664,12 @@
   };
   $('removeLogo').onclick = () => {
     state.logo = null; $('logoFile').value = '';
+    if (state.logoPreviewUrl) {
+      try { URL.revokeObjectURL(state.logoPreviewUrl); } catch (_) {}
+      state.logoPreviewUrl = null;
+    }
+    if ($('logoThumbImg')) $('logoThumbImg').removeAttribute('src');
+    if ($('logoUploadThumb')) $('logoUploadThumb').hidden = true;
     setUploadStatus('logoStatus', 'Optional');
     setMsg('Logo removed.');
   };
@@ -1716,13 +1963,32 @@
     const cy = H * (+$('posY').value / 100);
     const r = Math.min(W, H) * (0.21 * (sizeVal / 70));
 
-    drawVisualizerPreset(targetCtx, {
-      style: state.style,
-      t: tSec,
-      W, H, U, cx, cy, r,
-      freq, time, peaks, avg, bass, mid, treble,
-      reaction, glow: glowVal, c1: state.c1, c2: state.c2
-    });
+    const isProPreset = typeof isNewProPreset === 'function' && isNewProPreset(state.style);
+    const proRenderAllowed = state.exporting ? !!state._activeExportProAuthorized : isProUnlocked();
+
+    if (isProPreset && proRenderAllowed && typeof drawNewProPreset === 'function') {
+      drawNewProPreset(targetCtx, {
+        style: state.style,
+        t: tSec,
+        W, H, U, cx, cy, r,
+        freq, time, peaks, avg, bass, mid, treble,
+        reaction, glow: glowVal, c1: state.c1, c2: state.c2,
+        hpColor: state.hpColor,
+        hpGlow: state.hpGlow,
+        customText: state.customText,
+        logoImg: state.logo,
+        logoOpts: state.logoOpts,
+        isExport: !!state.exporting
+      });
+    } else {
+      drawVisualizerPreset(targetCtx, {
+        style: isProPreset ? 'NCS Circle' : state.style,
+        t: tSec,
+        W, H, U, cx, cy, r,
+        freq, time, peaks, avg, bass, mid, treble,
+        reaction, glow: glowVal, c1: state.c1, c2: state.c2
+      });
+    }
 
     // 3. Cover / Center Image (aspect-preserving center crop!)
     if (state.cover) {
@@ -1772,8 +2038,8 @@
       targetCtx.restore();
     }
 
-    // 5. User Uploaded Logo (aspect-preserving contain fit!)
-    if ($('showLogo').value === 'yes' && state.logo) {
+    // 5. User Uploaded Logo (aspect-preserving contain fit — skipped when LOGO REACTOR owns center logo!)
+    if ($('showLogo').value === 'yes' && state.logo && !(isProPreset && proRenderAllowed && state.style === 'LOGO REACTOR')) {
       const box = Math.round(92 * U);
       const im = state.logo;
       const sc = Math.min(box / im.width, box / im.height);
@@ -1781,6 +2047,13 @@
       const lh = im.height * sc;
       const margin = Math.round(30 * U);
       targetCtx.drawImage(im, W - margin - lw, margin, lw, lh);
+    }
+
+    // 5b. Optional Custom Text Overlay (Pro-only, separate from Kinetic Typography preset)
+    if (proRenderAllowed && state.customText && state.customText.show && state.style !== 'KINETIC TYPOGRAPHY' && typeof drawCustomTextOverlay === 'function') {
+      drawCustomTextOverlay(targetCtx, W, H, U, state.customText, {
+        reactive: false, bass, mid, reaction, t: tSec, c1: state.c1, c2: state.c2
+      });
     }
 
     // 6. Synced Lyrics Overlay (reads exact tSec — works in offline export!)
@@ -2012,6 +2285,20 @@
     if (panelMinState._presetsCollapsed) applyPresetsCollapsed(true);
     presetsToggleBtn.onclick = () => applyPresetsCollapsed(!presetsEl.hidden);
   }
+  const newPresetsToggleBtn = $('toggleNewPresetsGrid');
+  if (newPresetsToggleBtn && newPresetsEl) {
+    const applyNewPresetsCollapsed = (collapsed) => {
+      newPresetsEl.hidden = !!collapsed;
+      newPresetsToggleBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      newPresetsToggleBtn.textContent = collapsed ? '+ Show new' : '− Hide new';
+      panelMinState._newPresetsCollapsed = !!collapsed;
+      try { localStorage.setItem(PANEL_MIN_KEY, JSON.stringify(panelMinState)); } catch (_) {}
+    };
+    if (panelMinState._newPresetsCollapsed) applyNewPresetsCollapsed(true);
+    newPresetsToggleBtn.onclick = () => applyNewPresetsCollapsed(!newPresetsEl.hidden);
+  }
+  if ($('c1')) $('c1').addEventListener('change', refreshProThumbnails);
+  if ($('c2')) $('c2').addEventListener('change', refreshProThumbnails);
   if ($('quality')) $('quality').addEventListener('change', refreshPanelSummaries);
   if ($('fps')) $('fps').addEventListener('change', refreshPanelSummaries);
   if ($('title')) $('title').addEventListener('input', refreshPanelSummaries);
@@ -2174,6 +2461,33 @@
       return;
     }
 
+    // Strict backend Pro verification for the 19 new presets (> ₹49 ONLY).
+    // Lock result for the duration of this export so a mid-export refresh never interrupts it!
+    const isProPresetExport = typeof isNewProPreset === 'function' && isNewProPreset(state.style);
+    let exportProAuth = false;
+    if (isProPresetExport) {
+      if (!window.AY_PRO_AUTH || typeof window.AY_PRO_AUTH.authorizeExport !== 'function') {
+        setMsg(`${state.style} requires backend Pro verification (active paid plan above ₹49).`, true);
+        $('exportStatus').textContent = 'Pro subscription required';
+        return;
+      }
+      $('exportStatus').textContent = 'Verifying Pro subscription…';
+      const auth = await window.AY_PRO_AUTH.authorizeExport(true);
+      if (!auth || !auth.authorized) {
+        const reason = (auth && auth.reason) ? auth.reason : `${state.style} requires an active Pro subscription priced above ₹49.`;
+        setMsg(reason, true);
+        $('exportStatus').textContent = 'Pro subscription required (> ₹49)';
+        if (typeof window.AY_PRO_AUTH.openUpgradeForPreset === 'function') {
+          window.AY_PRO_AUTH.openUpgradeForPreset(state.style);
+        }
+        return;
+      }
+      exportProAuth = true;
+    } else if (isProUnlocked()) {
+      // Allow optional Custom Text overlay on existing presets for active Pro subscribers
+      exportProAuth = true;
+    }
+
     const btn = $('export');
     const cancelBtn = $('cancelExport');
     const progWrap = $('exportProgressWrap');
@@ -2183,6 +2497,7 @@
     const ctrl = new AbortController();
     state.abortCtrl = ctrl;
     state.exporting = true;
+    state._activeExportProAuthorized = exportProAuth;
     btn.disabled = true;
     cancelBtn.hidden = false;
     cancelBtn.disabled = false;
@@ -2300,15 +2615,18 @@
       exportBgCache.key = '';
       state.abortCtrl = null;
       state.exporting = false;
+      state._activeExportProAuthorized = false;
       btn.disabled = false;
       cancelBtn.hidden = true;
       cancelBtn.disabled = false;
     }
   };
 
-  // Expose controlled test API for automated verification
+  // Expose controlled test API for automated verification (NO Pro auth bypass!)
   window.__AY_TEST__ = {
     getPresets: () => [...AY_PRESETS],
+    getNewPresets: () => (typeof AY_NEW_PRESET_NAMES !== 'undefined' ? [...AY_NEW_PRESET_NAMES] : []),
+    isProUnlocked,
     selectPreset,
     getState: () => ({
       style: state.style,
@@ -2318,6 +2636,9 @@
       audioDuration: state.audioBuffer ? state.audioBuffer.duration : 0,
       lyricCount: state.lyricEntries.length,
       lyricsHasWordSync: state.lyricsHasWordSync,
+      hasLogo: !!state.logo,
+      proUnlocked: isProUnlocked(),
+      customText: { ...state.customText },
       defaults: {
         react: +$('react').value,
         size: +$('size').value,
@@ -2341,26 +2662,54 @@
       renderScene(ctx, canvas.width, canvas.height, tSec, analysis, previewBgCache);
       return canvas.toDataURL('image/png');
     },
+    renderTestFrameAtTime: (tSec = 4.2) => {
+      let analysis = null;
+      if (state.audioBuffer) {
+        const an = new OfflineAnalyzer(state.audioBuffer, 2048);
+        analysis = an.analyzeAt(tSec, 0.25);
+      }
+      const t0 = performance.now();
+      renderScene(ctx, canvas.width, canvas.height, tSec, analysis, previewBgCache);
+      const ms = performance.now() - t0;
+      return { dataUrl: canvas.toDataURL('image/png'), ms, style: state.style };
+    },
     probeCodecs: (fmtPref, shortEdge, fps) => {
       const d = getExportDimensions(state.ratio, shortEdge);
       return selectOfflineCodecPair(fmtPref, d.width, d.height, fps, $('bitrateTier').value || 'balanced');
     },
     runOfflineExportToBase64: async ({ durationSec, shortEdge = 720, fps = 24, formatPref = 'auto', bitrateTier = 'balanced' }) => {
       if (!state.audioBuffer) throw new Error('No audioBuffer loaded');
+      const isProPresetExport = typeof isNewProPreset === 'function' && isNewProPreset(state.style);
+      let exportProAuth = false;
+      if (isProPresetExport) {
+        const auth = window.AY_PRO_AUTH ? await window.AY_PRO_AUTH.authorizeExport(true) : { authorized: false };
+        if (!auth || !auth.authorized) throw new Error('Pro subscription required (> ₹49) for this preset.');
+        exportProAuth = true;
+      } else if (isProUnlocked()) {
+        exportProAuth = true;
+      }
       const d = getExportDimensions(state.ratio, shortEdge);
       exportBgCache.key = '';
-      const res = await exportOfflineVideo({
-        audioBuffer: state.audioBuffer,
-        durationSec,
-        width: d.width,
-        height: d.height,
-        fps,
-        formatPref,
-        bitrateTier,
-        renderFrameFn: (eCtx, eW, eH, tSec, analysis) => {
-          renderScene(eCtx, eW, eH, tSec, analysis, exportBgCache);
-        }
-      });
+      state.exporting = true;
+      state._activeExportProAuthorized = exportProAuth;
+      let res;
+      try {
+        res = await exportOfflineVideo({
+          audioBuffer: state.audioBuffer,
+          durationSec,
+          width: d.width,
+          height: d.height,
+          fps,
+          formatPref,
+          bitrateTier,
+          renderFrameFn: (eCtx, eW, eH, tSec, analysis) => {
+            renderScene(eCtx, eW, eH, tSec, analysis, exportBgCache);
+          }
+        });
+      } finally {
+        state.exporting = false;
+        state._activeExportProAuthorized = false;
+      }
       const buf = await res.blob.arrayBuffer();
       const bytes = new Uint8Array(buf);
       let bin = '';

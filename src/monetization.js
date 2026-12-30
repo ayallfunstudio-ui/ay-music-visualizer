@@ -13,6 +13,7 @@ const MONETIZATION_CONFIG = {
   YOUTUBE_CHANNEL_URL: 'https://www.youtube.com/@ayallfunstudio',
   PROMO_CODE: 'AY15',
   GOOGLE_SHEET_WEBAPP_URL: '',                // Paste Google Apps Script Web App URL to log users to Google Sheets / Excel
+  SUBSCRIPTION_API_URL: '',                   // Optional override; defaults to same-origin /api/subscription/status
   FEEDBACK_EMAIL: 'ayallfunstudio@gmail.com',
   // Optional Firebase Auth config (leave empty for Local Preview Sign-In)
   FIREBASE_CONFIG: {
@@ -37,6 +38,108 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
   let userPlan = 'free';
   let ytPromoApplied = false;
   let fbRating = 5;
+
+  // STRICT SERVER-VERIFIED PRO STATE (NEVER unlocked by localStorage!)
+  // Only active paid subscriptions priced strictly ABOVE ₹49 qualify.
+  let proState = Object.freeze({
+    eligible: false,
+    plan: 'free',
+    priceInr: 0,
+    status: 'checking',
+    expiresAt: null,
+    reason: 'checking_backend'
+  });
+
+  const apiBase = () => (MONETIZATION_CONFIG.SUBSCRIPTION_API_URL || '').replace(/\/+$/, '');
+
+  async function refreshProStatus() {
+    const url = `${apiBase()}/api/subscription/status`;
+    try {
+      const res = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const price = Number(data.priceInr || 0);
+      const isOk = Boolean(data.eligible === true && data.status === 'active' && price > 49);
+      proState = Object.freeze({
+        eligible: isOk,
+        plan: String(data.plan || 'free'),
+        priceInr: price,
+        status: String(data.status || 'none'),
+        expiresAt: data.expiresAt || null,
+        reason: String(data.reason || (isOk ? 'ok' : 'ineligible'))
+      });
+      if (isOk) {
+        userPlan = proState.plan;
+      } else if (proState.status === 'expired' || proState.status === 'cancelled' || proState.status === 'failed' || proState.status === 'invalid') {
+        userPlan = 'free';
+      }
+    } catch (_) {
+      // Fail-closed: if backend cannot be reached or static host has no API, keep NEW PRESETS locked!
+      proState = Object.freeze({
+        eligible: false,
+        plan: 'free',
+        priceInr: 0,
+        status: 'unverified',
+        expiresAt: null,
+        reason: 'backend_unavailable'
+      });
+    }
+    try {
+      if (typeof window.AY_ON_PRO_CHANGE === 'function') window.AY_ON_PRO_CHANGE(proState);
+    } catch (_) {}
+    syncPricingUI();
+    return proState;
+  }
+
+  async function authorizeExportOnBackend(isProPreset) {
+    if (!isProPreset) return { authorized: true, freePreset: true };
+    try {
+      const res = await fetch(`${apiBase()}/api/export/authorize`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        cache: 'no-store',
+        body: JSON.stringify({ isProPreset: true })
+      });
+      const data = await res.json().catch(() => ({}));
+      const ok = Boolean(res.ok && data.authorized === true && data.eligible === true && Number(data.priceInr || 0) > 49);
+      if (!ok) {
+        proState = Object.freeze({
+          eligible: false,
+          plan: String(data.plan || 'free'),
+          priceInr: Number(data.priceInr || 0),
+          status: String(data.status || 'denied'),
+          expiresAt: data.expiresAt || null,
+          reason: String(data.reason || 'unauthorized')
+        });
+        if (typeof window.AY_ON_PRO_CHANGE === 'function') window.AY_ON_PRO_CHANGE(proState);
+      }
+      return { authorized: ok, status: proState };
+    } catch (_) {
+      return { authorized: false, status: proState };
+    }
+  }
+
+  function openUpgradeForPreset(presetName) {
+    const note = $('upgradePresetNotice');
+    if (note) {
+      note.hidden = !presetName;
+      note.textContent = presetName
+        ? `🔒 "${presetName}" and all 19 NEW PRESETS require an active Pro subscription priced above ₹49 (Creator ₹99/mo or Pro 6-Month ₹399).`
+        : '';
+    }
+    syncPricingUI();
+    openModal('pricingModal');
+  }
+
+  // Expose frozen read-only subscription gate API
+  window.AY_PRO_AUTH = Object.freeze({
+    isEligible: () => proState.eligible === true && proState.status === 'active' && proState.priceInr > 49,
+    getStatus: () => ({ ...proState }),
+    refreshStatus: refreshProStatus,
+    authorizeExport: authorizeExportOnBackend,
+    openUpgradeForPreset
+  });
 
   try {
     userPlan = localStorage.getItem(PLAN_KEY) || 'free';
@@ -271,9 +374,11 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
   if ($('userMenuPlanBtn')) $('userMenuPlanBtn').onclick = () => { $('userMenuDropdown').hidden = true; syncPricingUI(); openModal('pricingModal'); };
   if ($('userMenuCsvBtn')) $('userMenuCsvBtn').onclick = () => { $('userMenuDropdown').hidden = true; downloadUsersCsv(); };
   if ($('signOutBtn')) {
-    $('signOutBtn').onclick = () => {
+    $('signOutBtn').onclick = async () => {
       currentUser = null;
       try { localStorage.removeItem(AUTH_KEY); } catch (_) {}
+      try { await fetch(`${apiBase()}/api/subscription/logout`, { method: 'POST', credentials: 'same-origin' }); } catch (_) {}
+      await refreshProStatus();
       syncAuthUI();
       showAppMsg('Signed out.');
     };
@@ -328,7 +433,12 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
     });
   }
 
-  if ($('openPricingBtn')) $('openPricingBtn').onclick = () => { syncPricingUI(); openModal('pricingModal'); };
+  if ($('openPricingBtn')) $('openPricingBtn').onclick = () => {
+    const note = $('upgradePresetNotice');
+    if (note) note.hidden = true;
+    syncPricingUI();
+    openModal('pricingModal');
+  };
   if ($('pricingCloseBtn')) $('pricingCloseBtn').onclick = () => closeModal('pricingModal');
   if ($('pricingModal')) $('pricingModal').onclick = e => { if (e.target === $('pricingModal')) closeModal('pricingModal'); };
 
@@ -343,11 +453,13 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
   }
 
   document.querySelectorAll('[data-select-plan]').forEach(btn => {
-    btn.onclick = () => {
+    btn.onclick = async () => {
       const key = btn.dataset.selectPlan;
       if (key === 'free') {
         userPlan = 'free';
         try { localStorage.setItem(PLAN_KEY, userPlan); } catch (_) {}
+        try { await fetch(`${apiBase()}/api/subscription/logout`, { method: 'POST', credentials: 'same-origin' }); } catch (_) {}
+        await refreshProStatus();
         logEventToSheet('plan_change', { plan: userPlan, detail: 'switched_to_free' });
         syncPricingUI();
         syncAuthUI();
@@ -364,25 +476,46 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
           currency: 'INR',
           name: 'AY ALLFUN STUDIO',
           description: `AY Music Visualizer — ${key.toUpperCase()} Plan`,
-          handler: () => {
-            userPlan = key;
-            try { localStorage.setItem(PLAN_KEY, userPlan); } catch (_) {}
-            logEventToSheet('plan_purchase', { plan: userPlan, detail: `INR ${amt}` });
-            syncPricingUI();
-            syncAuthUI();
-            closeModal('pricingModal');
-            showAppMsg(`${key.toUpperCase()} plan activated!`);
+          handler: async (resp) => {
+            try {
+              const vr = await fetch(`${apiBase()}/api/subscription/verify-payment`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify({
+                  plan: key,
+                  razorpay_order_id: resp.razorpay_order_id,
+                  razorpay_payment_id: resp.razorpay_payment_id,
+                  razorpay_signature: resp.razorpay_signature,
+                  email: currentUser?.email || ''
+                })
+              });
+              const data = await vr.json();
+              if (!vr.ok || !data.ok) {
+                throw new Error(data.error || 'Payment verification failed');
+              }
+              await refreshProStatus();
+              logEventToSheet('plan_purchase', { plan: key, detail: `INR ${data.priceInr || amt} verified` });
+              syncPricingUI();
+              syncAuthUI();
+              closeModal('pricingModal');
+              showAppMsg(data.eligible
+                ? `${key.toUpperCase()} activated! All 19 NEW PRESETS are unlocked.`
+                : `${key.toUpperCase()} activated (ad-free). Plans above ₹49 unlock the 19 NEW PRESETS.`);
+            } catch (err) {
+              showAppMsg('Payment verification failed: ' + (err.message || err), true);
+            }
           }
         });
         rzp.open();
       } else {
-        userPlan = key;
-        try { localStorage.setItem(PLAN_KEY, userPlan); } catch (_) {}
-        logEventToSheet('plan_preview', { plan: userPlan, detail: `INR ${amt} (preview)` });
-        syncPricingUI();
-        syncAuthUI();
-        closeModal('pricingModal');
-        showAppMsg(`Preview: ${key.toUpperCase()} selected (add live Razorpay key in MONETIZATION_CONFIG for real payments).`);
+        logEventToSheet('plan_preview_click', { plan: key, detail: `INR ${amt} (backend payment verification required)` });
+        showAppMsg(
+          key === 'mini'
+            ? 'Mini (₹49/mo) is ad-free only — plans priced ABOVE ₹49 (Creator ₹99/mo or Pro 6-Month ₹399) unlock the 19 NEW PRESETS. Configure Razorpay keys + backend verification for live checkout.'
+            : 'Backend payment verification is required to unlock the 19 NEW PRESETS (configure RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET & AY_SUB_SECRET).',
+          true
+        );
       }
     };
   });
@@ -448,4 +581,5 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
   });
 
   syncAuthUI();
+  refreshProStatus();
 })();

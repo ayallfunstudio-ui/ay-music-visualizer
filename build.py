@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Bundle src/* + vendored mp4-muxer & webm-muxer + original AY logo into one standalone HTML file."""
-import re
+import base64
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 SRC = ROOT / 'src'
-import base64
 LOGO_DATA_URL = 'data:image/png;base64,' + base64.b64encode((ROOT / 'ay-logo.png').read_bytes()).decode('ascii')
 
 css = (SRC / 'styles.css').read_text(encoding='utf-8')
@@ -13,6 +12,7 @@ mp4_muxer = (ROOT / 'vendor/mp4-muxer.js').read_text(encoding='utf-8')
 webm_muxer = (ROOT / 'vendor/webm-muxer.js').read_text(encoding='utf-8')
 audio_fft = (SRC / 'audio_fft.js').read_text(encoding='utf-8')
 presets = (SRC / 'presets.js').read_text(encoding='utf-8')
+pro_presets = (SRC / 'pro_presets.js').read_text(encoding='utf-8')
 export_engine = (SRC / 'export_engine.js').read_text(encoding='utf-8')
 app_js = (SRC / 'app.js').read_text(encoding='utf-8')
 intro_js = (SRC / 'intro.js').read_text(encoding='utf-8')
@@ -105,10 +105,17 @@ html = f"""<!doctype html>
     </div>
     <div class="upload" data-drop="logo">
       <label for="logoFile">Your logo (optional)</label>
-      <input id="logoFile" type="file" accept="image/*,.png,.jpg,.jpeg,.webp,.gif,.svg">
+      <input id="logoFile" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp,.gif,.svg">
       <div class="filetools">
         <button type="button" class="upload-trigger" data-pick="logoFile">📁 Choose logo</button>
         <button type="button" id="removeLogo">Remove logo</button>
+      </div>
+      <div id="logoUploadThumb" class="logo-thumb-box" hidden>
+        <div class="logo-thumb-checker"><img id="logoThumbImg" alt="Uploaded logo preview"></div>
+        <div style="min-width:0;flex:1">
+          <div id="logoThumbName" class="upload-status ok" style="margin:0">Logo ready</div>
+          <div class="upload-status" style="margin:2px 0 0">Transparency preserved</div>
+        </div>
       </div>
       <div id="logoStatus" class="upload-status">Optional</div>
     </div>
@@ -188,6 +195,109 @@ html = f"""<!doctype html>
       <div class="rangebox"><span class="smalllabel">SENSITIVITY <strong id="sensVal">100%</strong></span><input id="sens" class="range" type="range" min="10" max="200" value="100"></div>
       <div class="rangebox"><span class="smalllabel">GLOW <strong id="glowVal">45%</strong></span><input id="glow" class="range" type="range" min="0" max="100" value="45"></div>
     </div>
+
+    <!-- Separate NEW PRESETS Category (19 Premium PRO-Only Presets) -->
+    <div class="new-presets-head">
+      <div class="new-presets-title">
+        <span>NEW PRESETS</span>
+        <span id="newPresetsStatusPill" class="pro-tier-pill">19 PRO · &gt; ₹49</span>
+      </div>
+      <button type="button" class="panel-min-btn" id="toggleNewPresetsGrid" aria-expanded="true">− Hide new</button>
+    </div>
+    <p class="hint" style="margin:0 0 8px">19 additional audio-reactive presets across Futuristic &amp; Neon, 3D Illusion, Devotional &amp; Cinematic, Minimal &amp; Modern, and Creator Special. Unlocked automatically for active paid Pro subscriptions priced <strong>above ₹49</strong>.</p>
+    <div class="new-presets-grid" id="newPresetsGrid"></div>
+
+    <!-- Compact Expandable CUSTOM TEXT Editor (linked directly to KINETIC TYPOGRAPHY + optional text overlay) -->
+    <details class="pro-details" id="customTextDetails">
+      <summary>
+        <span>CUSTOM TEXT <span class="pro-tier-pill" id="ctProBadge" style="margin-left:6px">PRO</span></span>
+        <span class="hint" style="margin:0;font-weight:600">Kinetic Typography &amp; Text Overlay ▾</span>
+      </summary>
+      <div id="ctLockBanner" class="pro-lock-banner">
+        <span>🔒 Custom Text Editor requires an active Pro plan priced above ₹49.</span>
+        <button type="button" class="btn primary" data-open-pro="CUSTOM TEXT" style="padding:5px 11px;font-size:11.5px">Upgrade to Pro</button>
+      </div>
+      <fieldset id="customTextFieldset" class="pro-fieldset" disabled>
+        <label class="checkline" style="margin:0 0 10px"><input id="ctShow" type="checkbox"> Show custom text on live preview &amp; export</label>
+        <label class="field"><span>YOUR TEXT (updates live preview immediately)</span>
+          <textarea id="ctText" placeholder="Type your custom text here…" style="min-height:66px;font-family:system-ui,sans-serif"></textarea>
+        </label>
+        <div class="row">
+          <label class="field"><span>FONT FAMILY</span>
+            <select id="ctFont">
+              <option value="sans" selected>Modern Sans</option>
+              <option value="display">Bold Display</option>
+              <option value="serif">Elegant Serif</option>
+              <option value="italic">Italic Serif</option>
+              <option value="mono">Tech Mono</option>
+            </select>
+          </label>
+          <div class="rangebox"><span class="smalllabel">FONT SIZE <strong id="ctSizeVal">100%</strong></span><input id="ctSize" class="range" type="range" min="40" max="220" value="100"></div>
+          <label class="field"><span>TEXT COLOUR</span><input id="ctColor" type="color" value="#ffffff"></label>
+          <label class="field"><span>OUTLINE COLOUR</span><input id="ctOutlineColor" type="color" value="#000000"></label>
+          <div class="rangebox"><span class="smalllabel">OUTLINE THICKNESS <strong id="ctOutlineWVal">3px</strong></span><input id="ctOutlineW" class="range" type="range" min="0" max="12" value="3"></div>
+          <div class="rangebox"><span class="smalllabel">LETTER SPACING <strong id="ctSpacingVal">1px</strong></span><input id="ctSpacing" class="range" type="range" min="0" max="16" value="1"></div>
+          <div class="rangebox"><span class="smalllabel">TEXT OPACITY <strong id="ctOpacityVal">100%</strong></span><input id="ctOpacity" class="range" type="range" min="10" max="100" value="100"></div>
+          <div>
+            <span class="smalllabel">ALIGNMENT</span>
+            <div class="pills" id="ctAligns">
+              <button type="button" class="btn" data-ctalign="left" style="padding:7px 11px;font-size:12px">Left</button>
+              <button type="button" class="btn active" data-ctalign="center" style="padding:7px 11px;font-size:12px">Centre</button>
+              <button type="button" class="btn" data-ctalign="right" style="padding:7px 11px;font-size:12px">Right</button>
+            </div>
+          </div>
+          <div>
+            <span class="smalllabel">POSITION</span>
+            <div class="pills" id="ctPositions">
+              <button type="button" class="btn" data-ctpos="top" style="padding:7px 11px;font-size:12px">Top</button>
+              <button type="button" class="btn active" data-ctpos="center" style="padding:7px 11px;font-size:12px">Centre</button>
+              <button type="button" class="btn" data-ctpos="bottom" style="padding:7px 11px;font-size:12px">Bottom</button>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;justify-content:center;gap:6px">
+            <label class="checkline" style="margin:0"><input id="ctShadow" type="checkbox" checked> Drop shadow</label>
+            <label class="checkline" style="margin:0"><input id="ctGlow" type="checkbox" checked> Glow effect</label>
+          </div>
+        </div>
+      </fieldset>
+    </details>
+
+    <!-- Compact Expandable Creator Special Controls (Headphone Reactor & Logo Reactor) -->
+    <details class="pro-details" id="creatorControlsDetails">
+      <summary>
+        <span>HEADPHONE &amp; LOGO REACTOR <span class="pro-tier-pill" id="ccProBadge" style="margin-left:6px">PRO</span></span>
+        <span class="hint" style="margin:0;font-weight:600">Colours, Logo Size &amp; Position ▾</span>
+      </summary>
+      <div id="ccLockBanner" class="pro-lock-banner">
+        <span>🔒 Headphone Reactor &amp; Logo Reactor controls require an active Pro plan above ₹49.</span>
+        <button type="button" class="btn primary" data-open-pro="HEADPHONE & LOGO REACTOR" style="padding:5px 11px;font-size:11.5px">Upgrade to Pro</button>
+      </div>
+      <fieldset id="creatorControlsFieldset" class="pro-fieldset" disabled>
+        <div class="subpanel" style="margin-top:0">
+          <h3>Headphone Reactor</h3>
+          <div class="row">
+            <label class="field"><span>HEADPHONE COLOUR</span><input id="hpColor" type="color" value="#20d4bd"></label>
+            <label class="field"><span>HEADPHONE GLOW</span><input id="hpGlow" type="color" value="#ff9b38"></label>
+          </div>
+        </div>
+        <div class="subpanel">
+          <h3>Logo Reactor (reuses uploaded logo from Step 1)</h3>
+          <div class="controls" style="margin-top:0;margin-bottom:8px">
+            <button type="button" class="btn" data-pick="logoFile">📁 Upload / Replace Logo</button>
+            <button type="button" class="btn" id="lrRemoveLogo">Remove Logo</button>
+          </div>
+          <div class="row">
+            <div class="rangebox"><span class="smalllabel">LOGO SIZE <strong id="lrSizeVal">100%</strong></span><input id="lrSize" class="range" type="range" min="40" max="180" value="100"></div>
+            <div class="rangebox"><span class="smalllabel">LOGO OPACITY <strong id="lrOpacityVal">100%</strong></span><input id="lrOpacity" class="range" type="range" min="15" max="100" value="100"></div>
+            <div class="rangebox"><span class="smalllabel">LOGO X POS <strong id="lrXVal">50%</strong></span><input id="lrX" class="range" type="range" min="15" max="85" value="50"></div>
+            <div class="rangebox"><span class="smalllabel">LOGO Y POS <strong id="lrYVal">50%</strong></span><input id="lrY" class="range" type="range" min="15" max="85" value="50"></div>
+            <label class="field"><span>RING COLOUR</span><input id="lrRingColor" type="color" value="#20d4bd"></label>
+            <div class="rangebox"><span class="smalllabel">RING GLOW <strong id="lrGlowVal">45%</strong></span><input id="lrGlow" class="range" type="range" min="0" max="100" value="45"></div>
+          </div>
+          <label class="checkline"><input id="lrRings" type="checkbox" checked> Show surrounding spectrum rings &amp; particles</label>
+        </div>
+      </fieldset>
+    </details>
   </div>
 
   <div id="colours" class="tabcontent" hidden>
@@ -450,7 +560,7 @@ html = f"""<!doctype html>
 
 <div class="footer">
   <span class="privacy-tag">🔒 We do not save or store any of your files.</span>
-  <span>AY MUSIC VISUALIZER · BY ALLFUN STUDIO · v2.9</span>
+  <span>AY MUSIC VISUALIZER · BY ALLFUN STUDIO · v3.0</span>
   <button type="button" id="footerFeedbackBtn" class="replay-intro-btn">Feedback</button>
   <button type="button" id="replayIntro" class="replay-intro-btn">↻ Replay Intro</button>
 </div>
@@ -484,7 +594,8 @@ html = f"""<!doctype html>
       <h3 id="pricingModalTitle">Upgrade AY ALLFUN STUDIO</h3>
       <button type="button" id="pricingCloseBtn" class="ay-modal-close" aria-label="Close">&times;</button>
     </div>
-    <p class="hint" style="margin:0">100% private local processing. Upgrade to remove ads and support development.</p>
+    <div id="upgradePresetNotice" class="upgrade-preset-notice" hidden></div>
+    <p class="hint" style="margin:0">100% private local processing. Upgrade to remove ads and unlock all <strong>19 NEW PRESETS</strong> (eligible plans above ₹49).</p>
     <div class="promo-banner">
       <p id="ytPromoStatus">Subscribe to @ayallfunstudio on YouTube &amp; get 15% OFF with code AY15.</p>
       <button type="button" id="ytPromoBtn" class="btn primary" style="padding:7px 14px;font-size:12px">▶ Subscribe &amp; Apply AY15</button>
@@ -494,9 +605,10 @@ html = f"""<!doctype html>
         <div class="plan-name">Free</div>
         <div class="plan-price"><span data-plan-price="free">&#8377;0</span> <small>forever</small></div>
         <ul class="plan-list">
-          <li>All 26 visualizer presets</li>
+          <li>All 26 existing presets</li>
           <li>720p / 1080p offline export (up to 15 min)</li>
           <li>Manual lyrics sync &amp; alignment</li>
+          <li>19 NEW PRESETS locked</li>
           <li>Ads visible</li>
         </ul>
         <button type="button" class="btn" data-select-plan="free">Current Free Plan</button>
@@ -506,9 +618,9 @@ html = f"""<!doctype html>
         <div class="plan-price"><span data-plan-price="mini">&#8377;49</span> <small>/ month</small></div>
         <ul class="plan-list">
           <li>Zero ads everywhere</li>
-          <li>All 26 visualizer presets</li>
+          <li>All 26 existing presets</li>
           <li>Full 1080p Full HD exports</li>
-          <li>Priority support</li>
+          <li>19 NEW PRESETS require plan &gt; ₹49</li>
         </ul>
         <button type="button" class="btn primary" data-select-plan="mini">Choose Mini</button>
       </div>
@@ -517,9 +629,9 @@ html = f"""<!doctype html>
         <div class="plan-price"><span data-plan-price="creator">&#8377;99</span> <small>/ month</small></div>
         <ul class="plan-list">
           <li>Zero ads everywhere</li>
+          <li><strong>Unlocks all 19 NEW PRESETS</strong></li>
+          <li>Custom Text, Headphone &amp; Logo Reactor</li>
           <li>AY Audio Studio + Music Visualizer</li>
-          <li>High / Ultra bitrate exports</li>
-          <li>Custom branding support</li>
         </ul>
         <button type="button" class="btn primary" data-select-plan="creator">Choose Creator</button>
       </div>
@@ -529,8 +641,8 @@ html = f"""<!doctype html>
         <ul class="plan-list">
           <li>Best value — save over 30%</li>
           <li>Zero ads everywhere</li>
-          <li>All future studio packs</li>
-          <li>Direct creator support</li>
+          <li><strong>Unlocks all 19 NEW PRESETS</strong></li>
+          <li>Custom Text, Headphone &amp; Logo Reactor</li>
         </ul>
         <button type="button" class="btn primary" data-select-plan="pro6m">Choose Pro Value</button>
       </div>
@@ -599,6 +711,9 @@ html = f"""<!doctype html>
 </script>
 <script>
 {safe_js(presets)}
+</script>
+<script>
+{safe_js(pro_presets)}
 </script>
 <script>
 {safe_js(export_engine)}
