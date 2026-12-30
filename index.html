@@ -6349,16 +6349,62 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
         showAppMsg('Switched to Free plan.');
         return;
       }
-      const rzpKey = (MONETIZATION_CONFIG.RAZORPAY_KEY_ID || '').trim();
-      const isLiveRzp = rzpKey && !rzpKey.includes('XXXX');
       const amt = ytPromoApplied ? Math.round((BASE_PRICES[key] || 0) * 0.85) : (BASE_PRICES[key] || 0);
-      if (isLiveRzp && window.Razorpay) {
+      const loadRazorpaySdk = () => new Promise((resolve, reject) => {
+        if (window.Razorpay) { resolve(window.Razorpay); return; }
+        const sc = document.createElement('script');
+        sc.src = 'https://checkout.razorpay.com/v1/checkout.js';
+        sc.async = true;
+        sc.onload = () => window.Razorpay ? resolve(window.Razorpay) : reject(new Error('Razorpay SDK unavailable'));
+        sc.onerror = () => reject(new Error('Could not load Razorpay Checkout'));
+        document.head.appendChild(sc);
+      });
+
+      const oldLabel = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Opening…';
+      try {
+        const cfgRes = await fetch(`${apiBase()}/api/subscription/config`, { credentials: 'same-origin', cache: 'no-store' });
+        const cfg = cfgRes.ok ? await cfgRes.json() : { configured: false };
+        if (!cfg.configured || !cfg.razorpayKeyId) {
+          logEventToSheet('plan_preview_click', { plan: key, detail: `INR ${amt} (Razorpay keys not configured)` });
+          showAppMsg(
+            key === 'mini'
+              ? 'Mini (₹49/mo) is ad-free only — plans priced ABOVE ₹49 (Creator ₹99/mo or Pro 6-Month ₹399) unlock the 19 NEW PRESETS. Configure Razorpay keys on the server for live checkout.'
+              : 'Live Razorpay checkout is not active yet — add RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET & AY_SUB_SECRET on Cloud Run to enable payments.',
+            true
+          );
+          return;
+        }
+
+        const ordRes = await fetch(`${apiBase()}/api/subscription/create-order`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({
+            plan: key,
+            promoCode: ytPromoApplied ? (MONETIZATION_CONFIG.PROMO_CODE || 'AY15') : '',
+            email: currentUser?.email || ''
+          })
+        });
+        const ord = await ordRes.json().catch(() => ({}));
+        if (!ordRes.ok || !ord.ok || !ord.order_id) {
+          throw new Error(ord.error || 'Could not start payment order');
+        }
+
+        await loadRazorpaySdk();
         const rzp = new window.Razorpay({
-          key: rzpKey,
-          amount: amt * 100,
-          currency: 'INR',
+          key: ord.key || cfg.razorpayKeyId,
+          order_id: ord.order_id,
+          amount: ord.amount,
+          currency: ord.currency || 'INR',
           name: 'AY ALLFUN STUDIO',
           description: `AY Music Visualizer — ${key.toUpperCase()} Plan`,
+          prefill: {
+            name: currentUser?.name || '',
+            email: currentUser?.email || ''
+          },
+          theme: { color: '#20d4bd' },
           handler: async (resp) => {
             try {
               const vr = await fetch(`${apiBase()}/api/subscription/verify-payment`, {
@@ -6378,7 +6424,7 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
                 throw new Error(data.error || 'Payment verification failed');
               }
               await refreshProStatus();
-              logEventToSheet('plan_purchase', { plan: key, detail: `INR ${data.priceInr || amt} verified` });
+              logEventToSheet('plan_purchase', { plan: key, detail: `INR ${ord.chargeInr || data.priceInr || amt} verified` });
               syncPricingUI();
               syncAuthUI();
               closeModal('pricingModal');
@@ -6390,15 +6436,17 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
             }
           }
         });
+        rzp.on('payment.failed', (resp) => {
+          const msg = (resp && resp.error && resp.error.description) || 'Payment was cancelled or failed.';
+          showAppMsg(msg, true);
+        });
         rzp.open();
-      } else {
-        logEventToSheet('plan_preview_click', { plan: key, detail: `INR ${amt} (backend payment verification required)` });
-        showAppMsg(
-          key === 'mini'
-            ? 'Mini (₹49/mo) is ad-free only — plans priced ABOVE ₹49 (Creator ₹99/mo or Pro 6-Month ₹399) unlock the 19 NEW PRESETS. Configure Razorpay keys + backend verification for live checkout.'
-            : 'Backend payment verification is required to unlock the 19 NEW PRESETS (configure RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET & AY_SUB_SECRET).',
-          true
-        );
+      } catch (err) {
+        showAppMsg('Checkout error: ' + (err.message || err), true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = oldLabel;
+        syncPricingUI();
       }
     };
   });
