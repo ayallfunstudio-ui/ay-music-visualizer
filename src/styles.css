@@ -1152,7 +1152,8 @@ progress.export-progress::-moz-progress-bar {
   position: absolute;
   top: 42px;
   right: 0;
-  min-width: 225px;
+  min-width: 272px;
+  max-width: calc(100vw - 24px);
   background: #072830;
   border: 1px solid #356770;
   border-radius: 14px;
@@ -1174,7 +1175,28 @@ progress.export-progress::-moz-progress-bar {
   padding: 6px 9px;
   border-bottom: 1px solid #214f58;
   margin-bottom: 3px;
-  word-break: break-all;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+.ay-admin-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  background: linear-gradient(135deg, #20d4bd, #ffb347);
+  color: #041d20;
+  vertical-align: middle;
+}
+
+.pro-pill-btn.is-admin {
+  background: linear-gradient(135deg, #20d4bd, #ffb347);
+  border-color: rgba(255, 224, 140, 0.72);
+  color: #041d20;
+  font-weight: 900;
 }
 
 .user-menu button {

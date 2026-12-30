@@ -43,6 +43,7 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
   // Only active paid subscriptions priced strictly ABOVE ₹49 qualify.
   let proState = Object.freeze({
     eligible: false,
+    isAdmin: false,
     plan: 'free',
     priceInr: 0,
     status: 'checking',
@@ -59,9 +60,11 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       const price = Number(data.priceInr || 0);
-      const isOk = Boolean(data.eligible === true && data.status === 'active' && price > 49);
+      const isAdmin = Boolean(data.isAdmin === true && data.status === 'active');
+      const isOk = Boolean(isAdmin || (data.eligible === true && data.status === 'active' && price > 49));
       proState = Object.freeze({
         eligible: isOk,
+        isAdmin,
         plan: String(data.plan || 'free'),
         priceInr: price,
         status: String(data.status || 'none'),
@@ -69,7 +72,7 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
         reason: String(data.reason || (isOk ? 'ok' : 'ineligible'))
       });
       if (isOk) {
-        userPlan = proState.plan;
+        userPlan = isAdmin ? 'admin' : proState.plan;
       } else if (proState.status === 'expired' || proState.status === 'cancelled' || proState.status === 'failed' || proState.status === 'invalid') {
         userPlan = 'free';
       }
@@ -77,6 +80,7 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
       // Fail-closed: if backend cannot be reached or static host has no API, keep NEW PRESETS locked!
       proState = Object.freeze({
         eligible: false,
+        isAdmin: false,
         plan: 'free',
         priceInr: 0,
         status: 'unverified',
@@ -87,6 +91,7 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
     try {
       if (typeof window.AY_ON_PRO_CHANGE === 'function') window.AY_ON_PRO_CHANGE(proState);
     } catch (_) {}
+    syncAuthUI();
     syncPricingUI();
     return proState;
   }
@@ -296,18 +301,32 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
     const sheetHint = $('sheetConfigHint');
     const proBtn = $('openPricingBtn');
 
+    const csvBtn = $('userMenuCsvBtn');
+    const isAdmin = Boolean(proState && proState.isAdmin);
     if (proBtn) {
-      proBtn.textContent = (userPlan && userPlan !== 'free') ? `★ ${userPlan.toUpperCase()}` : 'Go Pro';
+      proBtn.classList.toggle('is-admin', isAdmin);
+      proBtn.textContent = isAdmin
+        ? '★ ADMIN'
+        : (userPlan && userPlan !== 'free') ? `★ ${userPlan.toUpperCase()}` : 'Go Pro';
     }
+    if (csvBtn) csvBtn.hidden = !isAdmin;
     if (currentUser && currentUser.email) {
       if (signInBtn) signInBtn.hidden = true;
       if (avatarBtn) {
         avatarBtn.hidden = false;
         const label = (currentUser.name || currentUser.email || 'U').trim();
         avatarBtn.textContent = label.charAt(0).toUpperCase();
-        avatarBtn.title = currentUser.email;
+        avatarBtn.title = currentUser.email + (isAdmin ? ' (Admin)' : '');
       }
-      if (emailEl) emailEl.textContent = `${currentUser.name ? currentUser.name + ' · ' : ''}${currentUser.email}`;
+      if (emailEl) {
+        emailEl.textContent = `${currentUser.name ? currentUser.name + ' · ' : ''}${currentUser.email}`;
+        if (isAdmin) {
+          const b = document.createElement('span');
+          b.className = 'ay-admin-badge';
+          b.textContent = 'ADMIN';
+          emailEl.appendChild(b);
+        }
+      }
     } else {
       if (signInBtn) signInBtn.hidden = false;
       if (avatarBtn) avatarBtn.hidden = true;
@@ -435,19 +454,49 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
     return _fbLoadPromise;
   }
 
-  // Complete Google Sign-In if returning from mobile redirect flow
+  async function syncFirebaseAdminSession(fbUser) {
+    if (!fbUser || typeof fbUser.getIdToken !== 'function') return;
+    try {
+      const idToken = await fbUser.getIdToken(true);
+      await fetch(`${apiBase()}/api/auth/session`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ idToken })
+      });
+    } catch (_) {}
+    await refreshProStatus();
+  }
+
+  // Complete Google Sign-In if returning from mobile redirect flow,
+  // or auto-verify existing Google session on reload so Admin badge & Pro presets unlock immediately!
   try {
-    if (isFirebaseConfigured() && sessionStorage.getItem('ay_fb_redirect') === '1') {
-      sessionStorage.removeItem('ay_fb_redirect');
-      ensureFirebaseAuth()
-        .then(auth => auth.getRedirectResult())
-        .then(res => {
-          const u = res && res.user;
-          if (u && u.email) {
-            completeSignIn({ name: u.displayName || u.email.split('@')[0], email: u.email, provider: 'google' });
-          }
-        })
-        .catch(() => {});
+    if (isFirebaseConfigured()) {
+      const hadRedirect = sessionStorage.getItem('ay_fb_redirect') === '1';
+      if (hadRedirect) {
+        sessionStorage.removeItem('ay_fb_redirect');
+        ensureFirebaseAuth()
+          .then(auth => auth.getRedirectResult())
+          .then(async res => {
+            const u = res && res.user;
+            if (u && u.email) {
+              completeSignIn({ name: u.displayName || u.email.split('@')[0], email: u.email, provider: 'google' });
+              await syncFirebaseAdminSession(u);
+            }
+          })
+          .catch(() => {});
+      } else if (currentUser && currentUser.provider === 'google') {
+        ensureFirebaseAuth()
+          .then(auth => {
+            const unsub = auth.onAuthStateChanged(async u => {
+              try { unsub(); } catch (_) {}
+              if (u && u.email && !proState.isAdmin) {
+                await syncFirebaseAdminSession(u);
+              }
+            });
+          })
+          .catch(() => {});
+      }
     }
   } catch (_) {}
 
@@ -472,6 +521,10 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
         const u = cred && cred.user;
         if (u && u.email) {
           completeSignIn({ name: u.displayName || u.email.split('@')[0], email: u.email, provider: 'google' });
+          await syncFirebaseAdminSession(u);
+          if (proState.isAdmin) {
+            showAppMsg(`Welcome Admin (${u.email}) — all 19 Pro presets unlocked!`);
+          }
         }
       } catch (err) {
         const code = (err && err.code) || '';

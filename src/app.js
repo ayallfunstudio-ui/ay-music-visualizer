@@ -164,7 +164,9 @@
     });
     const pill = $('newPresetsStatusPill');
     if (pill) {
-      pill.textContent = unlocked ? '19 PRO · UNLOCKED' : '19 PRO · > ₹49';
+      pill.textContent = (st && st.isAdmin)
+        ? '19 PRO · ADMIN'
+        : unlocked ? '19 PRO · UNLOCKED' : '19 PRO · > ₹49';
       pill.classList.toggle('unlocked', unlocked);
     }
     const ctBadge = $('ctProBadge');
