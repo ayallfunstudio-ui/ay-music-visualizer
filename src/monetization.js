@@ -15,14 +15,14 @@ const MONETIZATION_CONFIG = {
   GOOGLE_SHEET_WEBAPP_URL: '',                // Paste Google Apps Script Web App URL to log users to Google Sheets / Excel
   SUBSCRIPTION_API_URL: '',                   // Optional override; defaults to same-origin /api/subscription/status
   FEEDBACK_EMAIL: 'ayallfunstudio@gmail.com',
-  // Optional Firebase Auth config (leave empty for Local Preview Sign-In)
+  // Live Firebase Auth config (online-atom-53zd3 — public client SDK config)
   FIREBASE_CONFIG: {
-    apiKey: '',
-    authDomain: '',
-    projectId: '',
-    storageBucket: '',
-    messagingSenderId: '',
-    appId: ''
+    apiKey: 'AIzaSyBXNGoep_LDm_WrqBV_67-6MQipM2cs_dE',
+    authDomain: 'online-atom-53zd3.firebaseapp.com',
+    projectId: 'online-atom-53zd3',
+    storageBucket: 'online-atom-53zd3.firebasestorage.app',
+    messagingSenderId: '192355054956',
+    appId: '1:192355054956:web:e82750060b0e12e32d6f49'
   }
 };
 window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
@@ -399,34 +399,105 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
     };
   }
 
-  if ($('authGoogleBtn')) {
-    $('authGoogleBtn').onclick = async () => {
-      if (isFirebaseConfigured() && window.firebase && window.firebase.auth) {
-        try {
-          const provider = new window.firebase.auth.GoogleAuthProvider();
-          // Always show Google's account picker after logout!
-          provider.setCustomParameters({ prompt: 'select_account' });
-          const cred = await window.firebase.auth().signInWithPopup(provider);
-          const u = cred && cred.user;
+  let _fbLoadPromise = null;
+  function loadScriptOnce(src) {
+    return new Promise((resolve, reject) => {
+      const existing = document.querySelector(`script[src="${src}"]`);
+      if (existing) {
+        if (existing.dataset.loaded === '1') { resolve(); return; }
+        existing.addEventListener('load', resolve, { once: true });
+        existing.addEventListener('error', () => reject(new Error('Failed to load ' + src)), { once: true });
+        return;
+      }
+      const sc = document.createElement('script');
+      sc.src = src;
+      sc.async = true;
+      sc.onload = () => { sc.dataset.loaded = '1'; resolve(); };
+      sc.onerror = () => reject(new Error('Failed to load ' + src));
+      document.head.appendChild(sc);
+    });
+  }
+  async function ensureFirebaseAuth() {
+    if (!isFirebaseConfigured()) throw new Error('Firebase Auth is not configured.');
+    if (!_fbLoadPromise) {
+      _fbLoadPromise = (async () => {
+        await loadScriptOnce('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
+        await loadScriptOnce('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js');
+        if (!window.firebase.apps || !window.firebase.apps.length) {
+          window.firebase.initializeApp(MONETIZATION_CONFIG.FIREBASE_CONFIG);
+        }
+        return window.firebase.auth();
+      })().catch(err => {
+        _fbLoadPromise = null;
+        throw err;
+      });
+    }
+    return _fbLoadPromise;
+  }
+
+  // Complete Google Sign-In if returning from mobile redirect flow
+  try {
+    if (isFirebaseConfigured() && sessionStorage.getItem('ay_fb_redirect') === '1') {
+      sessionStorage.removeItem('ay_fb_redirect');
+      ensureFirebaseAuth()
+        .then(auth => auth.getRedirectResult())
+        .then(res => {
+          const u = res && res.user;
           if (u && u.email) {
             completeSignIn({ name: u.displayName || u.email.split('@')[0], email: u.email, provider: 'google' });
           }
-        } catch (err) {
-          showAppMsg('Google Sign-In cancelled or failed: ' + (err.message || err), true);
-        }
+        })
+        .catch(() => {});
+    }
+  } catch (_) {}
+
+  if ($('authGoogleBtn')) {
+    $('authGoogleBtn').onclick = async () => {
+      if (!isFirebaseConfigured()) {
+        const em = $('authEmailInput');
+        if (em) em.focus();
+        showAppMsg('Please enter your name & email below (Google Auth is not configured).', true);
         return;
       }
-      // Preview mode (no Firebase Auth configured yet): NEVER auto-login to a hardcoded email!
-      const hint = $('authConfigHint');
-      if (hint) {
-        hint.textContent = 'Google Account Picker needs Firebase Auth config. For now, please enter the Name & Email ID you want to sign in with below.';
-        hint.style.color = '#ffd39b';
+      const gBtn = $('authGoogleBtn');
+      const oldTxt = gBtn.textContent;
+      gBtn.disabled = true;
+      gBtn.textContent = 'Opening Google…';
+      try {
+        const auth = await ensureFirebaseAuth();
+        const provider = new window.firebase.auth.GoogleAuthProvider();
+        // ALWAYS show Google's "Choose an account" picker so users can switch IDs after logout!
+        provider.setCustomParameters({ prompt: 'select_account' });
+        const cred = await auth.signInWithPopup(provider);
+        const u = cred && cred.user;
+        if (u && u.email) {
+          completeSignIn({ name: u.displayName || u.email.split('@')[0], email: u.email, provider: 'google' });
+        }
+      } catch (err) {
+        const code = (err && err.code) || '';
+        if (code === 'auth/popup-blocked') {
+          try {
+            sessionStorage.setItem('ay_fb_redirect', '1');
+            const auth = await ensureFirebaseAuth();
+            const provider = new window.firebase.auth.GoogleAuthProvider();
+            provider.setCustomParameters({ prompt: 'select_account' });
+            await auth.signInWithRedirect(provider);
+            return;
+          } catch (rErr) {
+            try { sessionStorage.removeItem('ay_fb_redirect'); } catch (_) {}
+            showAppMsg('Google Sign-In failed: ' + (rErr.message || rErr), true);
+          }
+        } else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+          showAppMsg('Google Sign-In cancelled.');
+        } else if (code === 'auth/unauthorized-domain') {
+          showAppMsg('Domain not yet authorized for Google Sign-In — wait 60 seconds and reload.', true);
+        } else {
+          showAppMsg('Google Sign-In failed: ' + ((err && err.message) || err), true);
+        }
+      } finally {
+        gBtn.disabled = false;
+        gBtn.textContent = oldTxt;
       }
-      const em = $('authEmailInput');
-      const nm = $('authNameInput');
-      if (nm && !nm.value) nm.focus();
-      else if (em) em.focus();
-      showAppMsg('Please enter the email ID you want to sign in with below (Google account chooser requires Firebase Auth).', true);
     };
   }
 
