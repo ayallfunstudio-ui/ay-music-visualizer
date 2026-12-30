@@ -62,13 +62,12 @@ html = f"""<!doctype html>
   <div class="header-actions">
     <button type="button" id="openPricingBtn" class="pro-pill-btn">Go Pro</button>
     <div class="auth-wrap" id="authWrap">
-      <button type="button" id="signInBtn" class="signin-btn">Sign In</button>
       <button type="button" id="userAvatarBtn" class="avatar-btn" hidden aria-label="Account menu">U</button>
       <div id="userMenuDropdown" class="user-menu" hidden>
         <div id="userMenuEmail" class="user-menu-email">Signed in</div>
         <button type="button" id="userMenuPlanBtn">Plan &amp; Upgrade</button>
         <button type="button" id="userMenuCsvBtn">⬇ Export Users CSV (Excel)</button>
-        <button type="button" id="signOutBtn" class="danger-item">Sign Out</button>
+        <button type="button" id="signOutBtn" class="danger-item">Logout</button>
       </div>
     </div>
   </div>
@@ -586,20 +585,27 @@ html = f"""<!doctype html>
 <audio id="audio" preload="metadata"></audio>
 </div>
 
-<!-- Optional Sign-In Modal (Google Sheet / Excel user logging + Firebase Auth ready) -->
-<div id="authModal" class="ay-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="authModalTitle" hidden>
+<!-- Mandatory Login Gate (shown immediately after splash intro; app opens only after login) -->
+<div id="authModal" class="ay-modal-backdrop is-gate" role="dialog" aria-modal="true" aria-labelledby="authModalTitle" hidden>
   <div class="ay-modal-card">
-    <div class="ay-modal-head">
-      <h3 id="authModalTitle">Sign In (Optional)</h3>
-      <button type="button" id="authCloseBtn" class="ay-modal-close" aria-label="Close">&times;</button>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+      <img src="{LOGO_DATA_URL}" alt="AY Allfun Studio logo" width="38" height="38" style="border-radius:10px">
+      <div>
+        <div style="font-size:14px;font-weight:900;letter-spacing:.03em;color:#fff">AY MUSIC VISUALIZER</div>
+        <div style="font-size:10.5px;color:#9bb9bf;letter-spacing:.08em">BY ALLFUN STUDIO</div>
+      </div>
     </div>
-    <p class="hint" style="margin:0 0 12px">Sign in is optional — visualize and export locally without an account. <strong>We do not save or store any of your files.</strong></p>
+    <div class="ay-modal-head">
+      <h3 id="authModalTitle">Sign in to continue</h3>
+      <button type="button" id="authCloseBtn" class="ay-modal-close" aria-label="Close" hidden>&times;</button>
+    </div>
+    <p class="hint" style="margin:0 0 12px">Sign in to open the studio. <strong>We do not save or store any of your files.</strong></p>
     <button type="button" id="authGoogleBtn" class="btn-google">Continue with Google</button>
     <div class="auth-divider">or name &amp; email</div>
     <form id="authEmailForm" class="modal-form">
       <label class="field"><span>YOUR NAME</span><input id="authNameInput" type="text" placeholder="Your name"></label>
       <label class="field"><span>EMAIL</span><input id="authEmailInput" type="email" placeholder="you@example.com" required></label>
-      <button type="submit" class="btn primary" style="width:100%">Sign In</button>
+      <button type="submit" class="btn primary" style="width:100%">Login &amp; Open App</button>
     </form>
     <p id="authConfigHint" class="hint" style="margin:10px 0 4px"></p>
     <p id="sheetConfigHint" class="hint" style="margin:0"></p>

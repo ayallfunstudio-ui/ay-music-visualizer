@@ -1235,6 +1235,30 @@ progress.export-progress::-moz-progress-bar {
   display: none;
 }
 
+/* Mandatory post-intro Login Gate: app stays hidden until user signs in */
+body.auth-locked {
+  overflow: hidden;
+}
+body.auth-locked .wrap {
+  visibility: hidden;
+  height: 100vh;
+  overflow: hidden;
+  pointer-events: none;
+}
+body.auth-locked .preview-dock.is-docked {
+  display: none !important;
+}
+#authModal.is-gate {
+  z-index: 9900;
+  background:
+    radial-gradient(640px 380px at 50% 25%, rgba(233, 29, 39, 0.14) 0%, transparent 70%),
+    radial-gradient(520px 360px at 85% 85%, rgba(32, 212, 189, 0.12) 0%, transparent 70%),
+    linear-gradient(160deg, #061f24 0%, #0b1922 60%, #141414 100%);
+}
+#authModal.is-gate #authCloseBtn {
+  display: none !important;
+}
+
 .ay-modal-card {
   width: min(100%, 480px);
   max-height: 90vh;

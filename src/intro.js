@@ -59,6 +59,7 @@
       splash.classList.remove('is-splash', 'is-closing');
       splash.hidden = true;
       document.body.classList.remove('intro-lock');
+      if (typeof window.AY_ON_INTRO_DONE === 'function') window.AY_ON_INTRO_DONE();
       return;
     }
 
@@ -68,6 +69,7 @@
     splash.classList.remove('is-splash');
     splash.classList.add('is-closing');
     document.body.classList.remove('intro-lock');
+    if (typeof window.AY_ON_INTRO_DONE === 'function') window.AY_ON_INTRO_DONE();
     requestAnimationFrame(() => {
       logo.style.transform = 'translate3d(0, 0, 0) scale(1)';
     });

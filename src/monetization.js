@@ -333,17 +333,43 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
       if (menu) menu.hidden = true;
     }
     if (hint) {
+      hint.hidden = isFirebaseConfigured();
       hint.textContent = isFirebaseConfigured()
-        ? 'Connected to Firebase Auth.'
+        ? ''
         : 'Local Preview Sign-In active — add FIREBASE_CONFIG for live Google Cloud Auth.';
     }
     if (sheetHint) {
-      sheetHint.textContent = (MONETIZATION_CONFIG.GOOGLE_SHEET_WEBAPP_URL || '').trim()
-        ? 'Google Sheet / Excel sync connected.'
-        : 'Google Sheet ready — paste GOOGLE_SHEET_WEBAPP_URL in MONETIZATION_CONFIG (or export CSV from the menu).';
+      sheetHint.hidden = true;
+      sheetHint.textContent = '';
     }
     syncAdsUI();
   }
+
+  let _introDone = (() => {
+    const sp = document.getElementById('ayIntro');
+    return !sp || sp.hidden;
+  })();
+
+  function applyAuthGateState() {
+    const signedIn = Boolean(currentUser && currentUser.email);
+    const modal = $('authModal');
+    if (signedIn) {
+      document.body.classList.remove('auth-locked');
+      if (modal) modal.hidden = true;
+    } else {
+      document.body.classList.add('auth-locked');
+      if (modal) modal.hidden = !_introDone;
+    }
+  }
+
+  window.AY_ON_INTRO_DONE = () => {
+    _introDone = true;
+    applyAuthGateState();
+    if (!currentUser || !currentUser.email) {
+      const f = $('authEmailForm');
+      if (f) f.reset();
+    }
+  };
 
   function completeSignIn(userObj) {
     currentUser = {
@@ -359,7 +385,7 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
       detail: isFirebaseConfigured() ? 'firebase' : 'local_preview'
     });
     syncAuthUI();
-    closeModal('authModal');
+    applyAuthGateState();
     showAppMsg(`Signed in as ${currentUser.email}`);
   }
 
@@ -368,20 +394,16 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
     if (el) el.hidden = false;
   }
   function closeModal(id) {
+    if (id === 'authModal' && (!currentUser || !currentUser.email)) return;
     const el = $(id);
     if (el) el.hidden = true;
   }
 
-  // Bind Auth buttons
-  if ($('signInBtn')) $('signInBtn').onclick = () => {
-    const f = $('authEmailForm');
-    if (f) f.reset();
-    openModal('authModal');
-    const em = $('authEmailInput');
-    if (em) setTimeout(() => { try { em.focus(); } catch (_) {} }, 60);
-  };
+  // Bind Auth buttons (inside the app, only Logout exists via Avatar menu)
   if ($('authCloseBtn')) $('authCloseBtn').onclick = () => closeModal('authModal');
-  if ($('authModal')) $('authModal').onclick = e => { if (e.target === $('authModal')) closeModal('authModal'); };
+  if ($('authModal')) $('authModal').onclick = e => {
+    if (e.target === $('authModal') && currentUser && currentUser.email) closeModal('authModal');
+  };
 
   if ($('userAvatarBtn')) {
     $('userAvatarBtn').onclick = e => {
@@ -407,14 +429,16 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
       const f = $('authEmailForm');
       if (f) f.reset();
       try {
-        if (window.firebase && window.firebase.auth && window.firebase.auth().currentUser) {
+        if (window.firebase && window.firebase.auth && window.firebase.apps && window.firebase.apps.length && window.firebase.auth().currentUser) {
           await window.firebase.auth().signOut();
         }
       } catch (_) {}
       try { await fetch(`${apiBase()}/api/subscription/logout`, { method: 'POST', credentials: 'same-origin' }); } catch (_) {}
       await refreshProStatus();
       syncAuthUI();
-      showAppMsg('Signed out. Click Sign In to choose an account.');
+      _introDone = true;
+      applyAuthGateState();
+      showAppMsg('Logged out. Sign in to open the app.');
     };
   }
 
@@ -790,5 +814,6 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
   });
 
   syncAuthUI();
+  applyAuthGateState();
   refreshProStatus();
 })();
