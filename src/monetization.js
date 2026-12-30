@@ -259,7 +259,7 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
     const slot = $('adSlotFooter');
     const txt = $('adSlotFooterText');
     if (!slot) return;
-    const isAdFree = userPlan === 'mini' || userPlan === 'creator' || userPlan === 'pro6m';
+    const isAdFree = Boolean((proState && proState.isAdmin) || userPlan === 'admin' || userPlan === 'mini' || userPlan === 'creator' || userPlan === 'pro6m');
     if (isAdFree) {
       slot.hidden = true;
       return;
@@ -291,56 +291,30 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
     }
   }
 
-  // --- Auth UI ---
+  // --- Auth UI (matches AY Audio Studio: ● email · Admin · Export CSV · Logout) ---
   function syncAuthUI() {
-    const signInBtn = $('signInBtn');
-    const avatarBtn = $('userAvatarBtn');
-    const menu = $('userMenuDropdown');
-    const emailEl = $('userMenuEmail');
-    const hint = $('authConfigHint');
-    const sheetHint = $('sheetConfigHint');
     const proBtn = $('openPricingBtn');
+    const accBar = $('ayAccountBar');
+    const accEmail = $('accEmailText');
+    const accAdmin = $('accAdminPill');
+    const accCsv = $('accCsvBtn');
 
-    const csvBtn = $('userMenuCsvBtn');
     const isAdmin = Boolean(proState && proState.isAdmin);
     if (proBtn) {
       proBtn.classList.toggle('is-admin', isAdmin);
       proBtn.textContent = isAdmin
-        ? '★ ADMIN'
+        ? 'Admin · Full Access'
         : (userPlan && userPlan !== 'free') ? `★ ${userPlan.toUpperCase()}` : 'Go Pro';
     }
-    if (csvBtn) csvBtn.hidden = !isAdmin;
-    if (currentUser && currentUser.email) {
-      if (signInBtn) signInBtn.hidden = true;
-      if (avatarBtn) {
-        avatarBtn.hidden = false;
-        const label = (currentUser.name || currentUser.email || 'U').trim();
-        avatarBtn.textContent = label.charAt(0).toUpperCase();
-        avatarBtn.title = currentUser.email + (isAdmin ? ' (Admin)' : '');
-      }
-      if (emailEl) {
-        emailEl.textContent = `${currentUser.name ? currentUser.name + ' · ' : ''}${currentUser.email}`;
-        if (isAdmin) {
-          const b = document.createElement('span');
-          b.className = 'ay-admin-badge';
-          b.textContent = 'ADMIN';
-          emailEl.appendChild(b);
-        }
-      }
+    if (currentUser && currentUser.email && currentUser.provider === 'google') {
+      if (accBar) accBar.hidden = false;
+      if (accEmail) accEmail.textContent = currentUser.email;
+      if (accAdmin) accAdmin.hidden = !isAdmin;
+      if (accCsv) accCsv.hidden = !isAdmin;
     } else {
-      if (signInBtn) signInBtn.hidden = false;
-      if (avatarBtn) avatarBtn.hidden = true;
-      if (menu) menu.hidden = true;
-    }
-    if (hint) {
-      hint.hidden = isFirebaseConfigured();
-      hint.textContent = isFirebaseConfigured()
-        ? ''
-        : 'Local Preview Sign-In active — add FIREBASE_CONFIG for live Google Cloud Auth.';
-    }
-    if (sheetHint) {
-      sheetHint.hidden = true;
-      sheetHint.textContent = '';
+      if (accBar) accBar.hidden = true;
+      if (accAdmin) accAdmin.hidden = true;
+      if (accCsv) accCsv.hidden = true;
     }
     syncAdsUI();
   }
@@ -351,7 +325,7 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
   })();
 
   function applyAuthGateState() {
-    const signedIn = Boolean(currentUser && currentUser.email);
+    const signedIn = Boolean(currentUser && currentUser.email && currentUser.provider === 'google');
     const modal = $('authModal');
     if (signedIn) {
       document.body.classList.remove('auth-locked');
@@ -365,24 +339,20 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
   window.AY_ON_INTRO_DONE = () => {
     _introDone = true;
     applyAuthGateState();
-    if (!currentUser || !currentUser.email) {
-      const f = $('authEmailForm');
-      if (f) f.reset();
-    }
   };
 
   function completeSignIn(userObj) {
     currentUser = {
       name: String(userObj.name || '').trim(),
       email: String(userObj.email || '').trim().toLowerCase(),
-      provider: userObj.provider || 'email'
+      provider: 'google'
     };
     try { localStorage.setItem(AUTH_KEY, JSON.stringify(currentUser)); } catch (_) {}
     logEventToSheet('sign_in', {
       name: currentUser.name,
       email: currentUser.email,
-      provider: currentUser.provider,
-      detail: isFirebaseConfigured() ? 'firebase' : 'local_preview'
+      provider: 'google',
+      detail: 'firebase'
     });
     syncAuthUI();
     applyAuthGateState();
@@ -394,40 +364,18 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
     if (el) el.hidden = false;
   }
   function closeModal(id) {
-    if (id === 'authModal' && (!currentUser || !currentUser.email)) return;
+    if (id === 'authModal' && (!currentUser || !currentUser.email || currentUser.provider !== 'google')) return;
     const el = $(id);
     if (el) el.hidden = true;
   }
 
-  // Bind Auth buttons (inside the app, only Logout exists via Avatar menu)
-  if ($('authCloseBtn')) $('authCloseBtn').onclick = () => closeModal('authModal');
-  if ($('authModal')) $('authModal').onclick = e => {
-    if (e.target === $('authModal') && currentUser && currentUser.email) closeModal('authModal');
-  };
-
-  if ($('userAvatarBtn')) {
-    $('userAvatarBtn').onclick = e => {
-      e.stopPropagation();
-      const m = $('userMenuDropdown');
-      if (m) m.hidden = !m.hidden;
-    };
-  }
-  document.addEventListener('click', e => {
-    const wrap = $('authWrap');
-    const m = $('userMenuDropdown');
-    if (wrap && m && !wrap.contains(e.target)) m.hidden = true;
-  });
-
-  if ($('userMenuPlanBtn')) $('userMenuPlanBtn').onclick = () => { $('userMenuDropdown').hidden = true; syncPricingUI(); openModal('pricingModal'); };
-  if ($('userMenuCsvBtn')) $('userMenuCsvBtn').onclick = () => { $('userMenuDropdown').hidden = true; downloadUsersCsv(); };
+  if ($('accCsvBtn')) $('accCsvBtn').onclick = () => downloadUsersCsv();
   if ($('signOutBtn')) {
     $('signOutBtn').onclick = async () => {
       currentUser = null;
       userPlan = 'free';
       try { localStorage.removeItem(AUTH_KEY); } catch (_) {}
       try { localStorage.removeItem(PLAN_KEY); } catch (_) {}
-      const f = $('authEmailForm');
-      if (f) f.reset();
       try {
         if (window.firebase && window.firebase.auth && window.firebase.apps && window.firebase.apps.length && window.firebase.auth().currentUser) {
           await window.firebase.auth().signOut();
@@ -438,7 +386,7 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
       syncAuthUI();
       _introDone = true;
       applyAuthGateState();
-      showAppMsg('Logged out. Sign in to open the app.');
+      showAppMsg('Signed out — sign in with Google to continue.');
     };
   }
 
@@ -533,9 +481,10 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
         return;
       }
       const gBtn = $('authGoogleBtn');
-      const oldTxt = gBtn.textContent;
+      const gSpan = gBtn.querySelector('span') || gBtn;
+      const oldTxt = gSpan.textContent;
       gBtn.disabled = true;
-      gBtn.textContent = 'Opening Google…';
+      gSpan.textContent = 'Opening Google…';
       try {
         const auth = await ensureFirebaseAuth();
         const provider = new window.firebase.auth.GoogleAuthProvider();
@@ -547,7 +496,7 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
           completeSignIn({ name: u.displayName || u.email.split('@')[0], email: u.email, provider: 'google' });
           await syncFirebaseAdminSession(u);
           if (proState.isAdmin) {
-            showAppMsg(`Welcome Admin (${u.email}) — all 19 Pro presets unlocked!`);
+            showAppMsg(`Welcome Admin (${u.email}) — Full Access unlocked!`);
           }
         }
       } catch (err) {
@@ -573,7 +522,7 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
         }
       } finally {
         gBtn.disabled = false;
-        gBtn.textContent = oldTxt;
+        gSpan.textContent = oldTxt;
       }
     };
   }

@@ -61,17 +61,16 @@ html = f"""<!doctype html>
   </div>
   <div class="header-actions">
     <button type="button" id="openPricingBtn" class="pro-pill-btn">Go Pro</button>
-    <div class="auth-wrap" id="authWrap">
-      <button type="button" id="userAvatarBtn" class="avatar-btn" hidden aria-label="Account menu">U</button>
-      <div id="userMenuDropdown" class="user-menu" hidden>
-        <div id="userMenuEmail" class="user-menu-email">Signed in</div>
-        <button type="button" id="userMenuPlanBtn">Plan &amp; Upgrade</button>
-        <button type="button" id="userMenuCsvBtn">⬇ Export Users CSV (Excel)</button>
-        <button type="button" id="signOutBtn" class="danger-item">Logout</button>
-      </div>
-    </div>
   </div>
 </header>
+
+<div id="ayAccountBar" class="ay-account-bar" hidden>
+  <span class="ay-acc-dot" aria-hidden="true"></span>
+  <span id="accEmailText" class="ay-acc-email"></span>
+  <span id="accAdminPill" class="ay-acc-admin-pill" hidden>Admin</span>
+  <button type="button" id="accCsvBtn" class="ay-acc-btn csv" hidden>⬇ Export CSV</button>
+  <button type="button" id="signOutBtn" class="ay-acc-btn logout">Logout</button>
+</div>
 
 <div id="installAppBar" class="install-app-bar" hidden>
   <div class="install-app-copy">
@@ -585,30 +584,32 @@ html = f"""<!doctype html>
 <audio id="audio" preload="metadata"></audio>
 </div>
 
-<!-- Mandatory Login Gate (shown immediately after splash intro; app opens only after login) -->
+<!-- Mandatory Google Sign-In Gate (matches AY Audio Studio: Google Sign-In ONLY, app opens after login) -->
 <div id="authModal" class="ay-modal-backdrop is-gate" role="dialog" aria-modal="true" aria-labelledby="authModalTitle" hidden>
-  <div class="ay-modal-card">
-    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
-      <img src="{LOGO_DATA_URL}" alt="AY Allfun Studio logo" width="38" height="38" style="border-radius:10px">
-      <div>
-        <div style="font-size:14px;font-weight:900;letter-spacing:.03em;color:#fff">AY MUSIC VISUALIZER</div>
+  <div class="ay-modal-card ay-gate-center">
+    <div class="ay-gate-brand">
+      <img src="{LOGO_DATA_URL}" alt="AY Allfun Studio logo" width="42" height="42" style="border-radius:11px">
+      <div style="text-align:left">
+        <div style="font-size:15px;font-weight:900;letter-spacing:.02em;color:#fff">AY MUSIC VISUALIZER</div>
         <div style="font-size:10.5px;color:#9bb9bf;letter-spacing:.08em">BY ALLFUN STUDIO</div>
       </div>
     </div>
-    <div class="ay-modal-head">
-      <h3 id="authModalTitle">Sign in to continue</h3>
-      <button type="button" id="authCloseBtn" class="ay-modal-close" aria-label="Close" hidden>&times;</button>
+    <div class="ay-gate-lock" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
     </div>
-    <p class="hint" style="margin:0 0 12px">Sign in to open the studio. <strong>We do not save or store any of your files.</strong></p>
-    <button type="button" id="authGoogleBtn" class="btn-google">Continue with Google</button>
-    <div class="auth-divider">or name &amp; email</div>
-    <form id="authEmailForm" class="modal-form">
-      <label class="field"><span>YOUR NAME</span><input id="authNameInput" type="text" placeholder="Your name"></label>
-      <label class="field"><span>EMAIL</span><input id="authEmailInput" type="email" placeholder="you@example.com" required></label>
-      <button type="submit" class="btn primary" style="width:100%">Login &amp; Open App</button>
-    </form>
-    <p id="authConfigHint" class="hint" style="margin:10px 0 4px"></p>
-    <p id="sheetConfigHint" class="hint" style="margin:0"></p>
+    <h3 id="authModalTitle">Sign in to continue</h3>
+    <p class="ay-gate-sub">Sign in with Google to open AY Music Visualizer. Your audio &amp; video stay 100% private on your device.</p>
+    <button type="button" id="authGoogleBtn" class="btn-google ay-google-pill">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>
+      <span>Continue with Google</span>
+    </button>
+    <div class="ay-gate-foot">
+      🔒 We do not save or store any of your files · Zero uploads
+    </div>
+    <div class="ay-gate-links">
+      <a href="/privacy">Privacy Policy</a>
+    </div>
+    <button type="button" id="authCloseBtn" hidden aria-label="Close">&times;</button>
   </div>
 </div>
 

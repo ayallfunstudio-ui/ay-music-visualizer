@@ -1853,3 +1853,140 @@ body.auth-locked .preview-dock.is-docked {
   cursor: pointer;
 }
 .install-bar-close:hover { color: #fff; }
+
+/* =========================================================
+   AY AUDIO STUDIO–STYLE GOOGLE LOGIN GATE & ACCOUNT BAR
+   ========================================================= */
+.ay-gate-lock {
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 14px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 179, 71, 0.12);
+  border: 1px solid rgba(255, 179, 71, 0.38);
+  color: #ffb347;
+}
+.ay-gate-center {
+  text-align: center;
+  padding: 26px 22px 22px;
+}
+.ay-gate-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  margin-bottom: 18px;
+}
+.ay-gate-center h3 {
+  font-size: 22px;
+  font-weight: 900;
+  margin: 0 0 8px;
+  color: #ffffff;
+}
+.ay-gate-sub {
+  font-size: 13.5px;
+  color: #a9c7cd;
+  line-height: 1.5;
+  margin: 0 auto 20px;
+  max-width: 340px;
+}
+.btn-google.ay-google-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 13px 18px;
+  border-radius: 14px;
+  border: 0;
+  background: #ffffff;
+  color: #1f2937;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+.btn-google.ay-google-pill:active { transform: scale(0.985); }
+.btn-google.ay-google-pill:disabled { opacity: 0.7; cursor: wait; }
+.ay-gate-foot {
+  margin-top: 14px;
+  font-size: 11.5px;
+  color: #88abb2;
+  line-height: 1.5;
+}
+.ay-gate-links {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 12px;
+  font-size: 12px;
+}
+.ay-gate-links a {
+  color: #9dc5cd;
+  text-decoration: none;
+}
+.ay-gate-links a:hover { color: #20d4bd; }
+
+/* Signed-in Account Bar inside app (matches AY Audio Studio strip) */
+.ay-account-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 10px;
+  margin: 0 0 12px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(7, 32, 38, 0.88);
+}
+.ay-account-bar[hidden] { display: none !important; }
+.ay-acc-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22e58c;
+  box-shadow: 0 0 8px rgba(34, 229, 140, 0.65);
+  flex-shrink: 0;
+}
+.ay-acc-email {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #edf9fb;
+  overflow-wrap: anywhere;
+}
+.ay-acc-admin-pill {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #4ef0d6;
+  background: rgba(32, 212, 189, 0.14);
+  border: 1px solid rgba(32, 212, 189, 0.52);
+}
+.ay-acc-admin-pill[hidden] { display: none !important; }
+.ay-acc-btn {
+  padding: 3px 11px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e2f3f6;
+}
+.ay-acc-btn.logout {
+  color: #ffb8bf;
+  border-color: rgba(255, 130, 140, 0.35);
+  background: rgba(233, 29, 39, 0.12);
+}
+.ay-acc-btn.csv {
+  color: #ffe29d;
+  border-color: rgba(255, 195, 90, 0.4);
+  background: rgba(255, 179, 71, 0.10);
+}
+.ay-acc-btn[hidden] { display: none !important; }
