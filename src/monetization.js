@@ -328,8 +328,12 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
     const signedIn = Boolean(currentUser && currentUser.email && currentUser.provider === 'google');
     const modal = $('authModal');
     if (signedIn) {
+      const wasLocked = document.body.classList.contains('auth-locked');
       document.body.classList.remove('auth-locked');
       if (modal) modal.hidden = true;
+      if (wasLocked) {
+        try { window.scrollTo({ top: 0, behavior: 'instant' }); } catch (_) { window.scrollTo(0, 0); }
+      }
     } else {
       document.body.classList.add('auth-locked');
       if (modal) modal.hidden = !_introDone;

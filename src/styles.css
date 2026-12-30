@@ -1938,11 +1938,11 @@ body.auth-locked .preview-dock.is-docked {
   align-items: center;
   justify-content: center;
   gap: 8px 10px;
-  margin: 0 0 12px;
-  padding: 7px 14px;
+  margin: 10px 0 12px;
+  padding: 8px 14px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(7, 32, 38, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(7, 32, 38, 0.92);
 }
 .ay-account-bar[hidden] { display: none !important; }
 .ay-acc-dot {
