@@ -308,7 +308,7 @@ function drawNewProPreset(ctx, p) {
         const hf = i < N / 2 ? i : N - 1 - i;
         const v = aySpec(freq, hf / (N / 2), 0.55);
         const a = (i / N) * Math.PI * 2 - Math.PI / 2 + t * 0.12;
-        const len = (8 + Math.pow(v, 1.15) * r * 1.18 * reaction);
+        const len = (8 * U + Math.pow(v, 1.15) * r * 1.18 * reaction);
         ctx.strokeStyle = i % 2 === 0 ? c1 : '#ffffff';
         ctx.lineWidth = Math.max(2, 3.6 * U);
         ctx.beginPath();

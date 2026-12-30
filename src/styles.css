@@ -1622,6 +1622,16 @@ body.auth-locked .preview-dock.is-docked {
   display: none;
 }
 
+.pro-preset-card.is-unlocked .pro-badge {
+  background: rgba(32, 212, 189, 0.22);
+  border-color: rgba(32, 212, 189, 0.72);
+  color: #7dfce9;
+}
+
+.pro-preset-card.active {
+  box-shadow: 0 0 0 2px rgba(255, 179, 71, 0.35), 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+
 .pro-card-meta {
   padding: 7px 8px;
   display: flex;

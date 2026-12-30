@@ -111,6 +111,7 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
       if (!ok) {
         proState = Object.freeze({
           eligible: false,
+          isAdmin: false,
           plan: String(data.plan || 'free'),
           priceInr: Number(data.priceInr || 0),
           status: String(data.status || 'denied'),

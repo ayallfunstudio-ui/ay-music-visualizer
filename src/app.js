@@ -225,6 +225,8 @@
     } else if ((name === 'HEADPHONE REACTOR' || name === 'LOGO REACTOR') && $('creatorControlsDetails')) {
       $('creatorControlsDetails').open = true;
     }
+    state._forcePreviewRedraw = true;
+    if (isNew) setMsg(`Active preset: ${name}`);
   }
 
   // Wire Upgrade to Pro buttons inside locked panels
@@ -2101,6 +2103,37 @@
     };
   }
 
+  // Pre-allocated deterministic idle preview spectrum (used ONLY when paused/no song is playing —
+  // real audio playback and offline export ALWAYS use genuine FFT/PCM audio analysis!)
+  const _idleFreq = new Uint8Array(128);
+  const _idleTime = new Uint8Array(128);
+  const _idlePeaks = new Float32Array(64);
+  function getIdlePreviewAnalysis(tSec) {
+    const beat = 0.5 + 0.5 * Math.sin(tSec * 3.1);
+    const pulse = 0.42 + 0.34 * Math.pow(beat, 1.8);
+    let sum = 0;
+    for (let i = 0; i < 128; i++) {
+      const f = i / 127;
+      const shape = Math.exp(-f * 1.45) * (0.58 + 0.42 * Math.sin(i * 0.42 + tSec * 2.8));
+      const val = Math.max(18, Math.min(245, Math.round((0.32 + 0.68 * shape * (0.65 + 0.55 * beat)) * 235)));
+      _idleFreq[i] = val;
+      sum += val / 255;
+      _idleTime[i] = Math.round(128 + 56 * Math.sin(i * 0.34 + tSec * 4.2) * (0.6 + 0.4 * beat));
+    }
+    for (let i = 0; i < 64; i++) {
+      _idlePeaks[i] = Math.min(1, (_idleFreq[i * 2] / 255) * 1.05);
+    }
+    return {
+      freq: _idleFreq,
+      time: _idleTime,
+      peaks: _idlePeaks,
+      avg: sum / 128,
+      bass: pulse,
+      mid: 0.38 + 0.22 * (0.5 + 0.5 * Math.sin(tSec * 2.1 + 1.0)),
+      treble: 0.30 + 0.24 * (0.5 + 0.5 * Math.cos(tSec * 3.7))
+    };
+  }
+
   let liveLastUi = 0;
   let liveLastFrame = 0;
   function isAnyModalOpen() {
@@ -2113,10 +2146,11 @@
     if (!state.exporting && !document.hidden && !prevMin && !isAnyModalOpen()) {
       const isPlaying = !!(audio.src && !audio.paused);
       const minGap = isPlaying ? 0 : 66; // ~15 FPS when paused/idle, full smooth FPS when playing
-      if (ts - liveLastFrame >= minGap) {
+      if (state._forcePreviewRedraw || ts - liveLastFrame >= minGap) {
+        state._forcePreviewRedraw = false;
         liveLastFrame = ts;
-        const mediaTime = audio.src ? getLivePlaybackTime() : ((ts || 0) * 0.001);
-        const liveAnalysis = (isPlaying && window._analyser) ? getLiveAnalysis() : null;
+        const mediaTime = (isPlaying && audio.src) ? getLivePlaybackTime() : ((ts || 0) * 0.001);
+        const liveAnalysis = (isPlaying && window._analyser) ? getLiveAnalysis() : getIdlePreviewAnalysis(mediaTime);
         renderScene(ctx, canvas.width, canvas.height, mediaTime, liveAnalysis, previewBgCache);
 
         if (ts - liveLastUi > 80) {
