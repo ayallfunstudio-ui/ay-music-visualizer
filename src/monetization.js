@@ -354,7 +354,13 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
   }
 
   // Bind Auth buttons
-  if ($('signInBtn')) $('signInBtn').onclick = () => openModal('authModal');
+  if ($('signInBtn')) $('signInBtn').onclick = () => {
+    const f = $('authEmailForm');
+    if (f) f.reset();
+    openModal('authModal');
+    const em = $('authEmailInput');
+    if (em) setTimeout(() => { try { em.focus(); } catch (_) {} }, 60);
+  };
   if ($('authCloseBtn')) $('authCloseBtn').onclick = () => closeModal('authModal');
   if ($('authModal')) $('authModal').onclick = e => { if (e.target === $('authModal')) closeModal('authModal'); };
 
@@ -376,20 +382,51 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
   if ($('signOutBtn')) {
     $('signOutBtn').onclick = async () => {
       currentUser = null;
+      userPlan = 'free';
       try { localStorage.removeItem(AUTH_KEY); } catch (_) {}
+      try { localStorage.removeItem(PLAN_KEY); } catch (_) {}
+      const f = $('authEmailForm');
+      if (f) f.reset();
+      try {
+        if (window.firebase && window.firebase.auth && window.firebase.auth().currentUser) {
+          await window.firebase.auth().signOut();
+        }
+      } catch (_) {}
       try { await fetch(`${apiBase()}/api/subscription/logout`, { method: 'POST', credentials: 'same-origin' }); } catch (_) {}
       await refreshProStatus();
       syncAuthUI();
-      showAppMsg('Signed out.');
+      showAppMsg('Signed out. Click Sign In to choose an account.');
     };
   }
 
   if ($('authGoogleBtn')) {
-    $('authGoogleBtn').onclick = () => {
-      if (!isFirebaseConfigured()) {
-        showAppMsg('Local Preview Sign-In — add FIREBASE_CONFIG for live Google Auth.');
+    $('authGoogleBtn').onclick = async () => {
+      if (isFirebaseConfigured() && window.firebase && window.firebase.auth) {
+        try {
+          const provider = new window.firebase.auth.GoogleAuthProvider();
+          // Always show Google's account picker after logout!
+          provider.setCustomParameters({ prompt: 'select_account' });
+          const cred = await window.firebase.auth().signInWithPopup(provider);
+          const u = cred && cred.user;
+          if (u && u.email) {
+            completeSignIn({ name: u.displayName || u.email.split('@')[0], email: u.email, provider: 'google' });
+          }
+        } catch (err) {
+          showAppMsg('Google Sign-In cancelled or failed: ' + (err.message || err), true);
+        }
+        return;
       }
-      completeSignIn({ name: 'AY Creator', email: 'creator@ayallfunstudio.local', provider: 'google' });
+      // Preview mode (no Firebase Auth configured yet): NEVER auto-login to a hardcoded email!
+      const hint = $('authConfigHint');
+      if (hint) {
+        hint.textContent = 'Google Account Picker needs Firebase Auth config. For now, please enter the Name & Email ID you want to sign in with below.';
+        hint.style.color = '#ffd39b';
+      }
+      const em = $('authEmailInput');
+      const nm = $('authNameInput');
+      if (nm && !nm.value) nm.focus();
+      else if (em) em.focus();
+      showAppMsg('Please enter the email ID you want to sign in with below (Google account chooser requires Firebase Auth).', true);
     };
   }
 
