@@ -36,9 +36,9 @@ html = f"""<!doctype html>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="AY Visualizer">
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-<link rel="icon" type="image/png" href="{LOGO_DATA_URL}">
+<link rel="manifest" href="/manifest.webmanifest?v=3.1">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=3.1">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=3.1">
 <title>AY MUSIC VISUALIZER</title>
 <style>
 {css}

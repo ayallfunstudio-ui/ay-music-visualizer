@@ -1,12 +1,12 @@
-/* AY Music Visualizer — Minimal Network-First Service Worker (v3.0)
+/* AY Music Visualizer — Minimal Network-First Service Worker (v3.1)
  * Enables Android Chrome installability & fast repeat opens while ALWAYS
  * fetching fresh subscription/auth API responses from the network. */
-const CACHE_NAME = 'ay-mv-static-v3.0';
+const CACHE_NAME = 'ay-mv-static-v3.1';
 const STATIC_ASSETS = [
-  '/manifest.webmanifest',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/icon-maskable-512.png'
+  '/manifest.webmanifest?v=3.1',
+  '/icons/icon-192.png?v=3.1',
+  '/icons/icon-512.png?v=3.1',
+  '/icons/icon-maskable-512.png?v=3.1'
 ];
 
 self.addEventListener('install', (event) => {
@@ -30,27 +30,27 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  // NEVER cache API calls, APK downloads, or cross-origin requests
+  // NEVER cache API calls or cross-origin requests
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/download/') || url.pathname.startsWith('/.well-known/')) {
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/.well-known/')) {
     return;
   }
-  // Network-first for HTML so updates reach users immediately; fallback to cache offline
-  if (req.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('.html')) {
+  // Network-first for HTML & manifest so icon/app updates propagate promptly
+  if (req.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('.html') || url.pathname === '/manifest.webmanifest') {
     event.respondWith(
       fetch(req)
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put('/', copy)).catch(() => {});
+            caches.open(CACHE_NAME).then((c) => c.put(url.pathname === '/' ? '/' : req, copy)).catch(() => {});
           }
           return res;
         })
-        .catch(() => caches.match('/'))
+        .catch(() => caches.match(url.pathname === '/' ? '/' : req))
     );
     return;
   }
-  // Cache-first for icons/manifest
+  // Cache-first for versioned icons
   event.respondWith(
     caches.match(req).then((cached) => cached || fetch(req).then((res) => {
       if (res && res.ok) {
