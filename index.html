@@ -10998,16 +10998,29 @@ async function exportOfflineVideo(opts) {
     const el = document.createElement('button');
     el.type = 'button';
     el.className = 'btn';
+    el.dataset.palette = n;
     el.innerHTML = `<span class="palette" style="display:block;width:68px;background:linear-gradient(90deg,${a},${b})"></span>${n}`;
     el.onclick = () => {
       state.c1 = a;
       state.c2 = b;
+      state.paletteName = n;
       $('c1').value = a;
       $('c2').value = b;
+      document.querySelectorAll('#palettes [data-palette]').forEach(x => x.classList.toggle('active', x === el));
+      state._forcePreviewRedraw = true;
       refreshProThumbnails();
     };
     $('palettes').append(el);
   });
+  // Sync initial palette active highlight against centralized state.c1/state.c2
+  (function syncPaletteActiveFromState() {
+    const c1Low = String(state.c1 || '').toLowerCase();
+    const c2Low = String(state.c2 || '').toLowerCase();
+    document.querySelectorAll('#palettes [data-palette]').forEach(btn => {
+      const pal = palettes.find(p => p[0] === btn.dataset.palette);
+      btn.classList.toggle('active', Boolean(pal && pal[1].toLowerCase() === c1Low && pal[2].toLowerCase() === c2Low));
+    });
+  })();
 
   // --- Tabs ---
   document.querySelectorAll('[data-tab]').forEach(b => {
@@ -11024,6 +11037,7 @@ async function exportOfflineVideo(opts) {
     canvas.height = d.height;
     canvas.className = 'r-' + state.ratio.replace(':', '-');
     previewBgCache.key = '';
+    state._forcePreviewRedraw = true;
     refreshCapabilityBadge();
   }
 
@@ -11411,29 +11425,48 @@ async function exportOfflineVideo(opts) {
   };
 
   // --- Sliders & controls ---
-  $('react').oninput = e => { $('reactVal').textContent = e.target.value + '%'; };
-  $('size').oninput = e => { $('sizeVal').textContent = e.target.value + '%'; };
-  $('sens').oninput = e => { $('sensVal').textContent = e.target.value + '%'; };
-  $('glow').oninput = e => { $('glowVal').textContent = e.target.value + '%'; };
-  $('dark').oninput = e => { $('darkVal').textContent = e.target.value + '%'; state.dark = +e.target.value; };
-  $('blur').oninput = e => { $('blurVal').textContent = e.target.value + 'px'; state.blur = +e.target.value; state.bgRev++; };
-  $('bgc1').oninput = e => { state.bgc1 = e.target.value; state.bgRev++; };
-  $('bgc2').oninput = e => { state.bgc2 = e.target.value; state.bgRev++; };
-  $('bright').oninput = e => { state.brightness = +e.target.value; $('brightVal').textContent = e.target.value + '%'; state.bgRev++; };
-  $('sat').oninput = e => { state.saturation = +e.target.value; $('satVal').textContent = e.target.value + '%'; state.bgRev++; };
+  $('react').oninput = e => { $('reactVal').textContent = e.target.value + '%'; state._forcePreviewRedraw = true; };
+  $('size').oninput = e => { $('sizeVal').textContent = e.target.value + '%'; state._forcePreviewRedraw = true; };
+  $('sens').oninput = e => { $('sensVal').textContent = e.target.value + '%'; state._forcePreviewRedraw = true; };
+  $('glow').oninput = e => { $('glowVal').textContent = e.target.value + '%'; state._forcePreviewRedraw = true; };
+  $('dark').oninput = e => { $('darkVal').textContent = e.target.value + '%'; state.dark = +e.target.value; state._forcePreviewRedraw = true; };
+  $('blur').oninput = e => { $('blurVal').textContent = e.target.value + 'px'; state.blur = +e.target.value; state.bgRev++; state._forcePreviewRedraw = true; };
+  $('bgc1').oninput = e => { state.bgc1 = e.target.value; state.bgRev++; state._forcePreviewRedraw = true; };
+  $('bgc2').oninput = e => { state.bgc2 = e.target.value; state.bgRev++; state._forcePreviewRedraw = true; };
+  $('bright').oninput = e => { state.brightness = +e.target.value; $('brightVal').textContent = e.target.value + '%'; state.bgRev++; state._forcePreviewRedraw = true; };
+  $('sat').oninput = e => { state.saturation = +e.target.value; $('satVal').textContent = e.target.value + '%'; state.bgRev++; state._forcePreviewRedraw = true; };
   [['bgFlicker', 'bgFlickerVal'], ['bgShake', 'bgShakeVal'], ['bgZoom', 'bgZoomVal']].forEach(([id, val]) => {
-    $(id).oninput = e => { $(val).textContent = e.target.value + '%'; };
+    $(id).oninput = e => { $(val).textContent = e.target.value + '%'; state._forcePreviewRedraw = true; };
   });
+  if ($('bgReactOn')) $('bgReactOn').addEventListener('change', () => { state._forcePreviewRedraw = true; });
   document.querySelectorAll('[data-bgmode]').forEach(b => {
     b.onclick = () => {
       state.bgMode = b.dataset.bgmode;
       state.bgRev++;
       document.querySelectorAll('[data-bgmode]').forEach(x => x.classList.toggle('active', x === b));
+      state._forcePreviewRedraw = true;
     };
   });
-  $('c1').oninput = e => { state.c1 = e.target.value; };
-  $('c2').oninput = e => { state.c2 = e.target.value; };
-  $('textSize').oninput = e => { $('textSizeVal').textContent = e.target.value + '%'; };
+  function syncPaletteHighlight() {
+    const c1Low = String(state.c1 || '').toLowerCase();
+    const c2Low = String(state.c2 || '').toLowerCase();
+    let matched = '';
+    document.querySelectorAll('#palettes [data-palette]').forEach(btn => {
+      const pal = palettes.find(p => p[0] === btn.dataset.palette);
+      const isMatch = Boolean(pal && pal[1].toLowerCase() === c1Low && pal[2].toLowerCase() === c2Low);
+      btn.classList.toggle('active', isMatch);
+      if (isMatch) matched = pal[0];
+    });
+    state.paletteName = matched || 'Custom';
+  }
+  $('c1').oninput = e => { state.c1 = e.target.value; syncPaletteHighlight(); state._forcePreviewRedraw = true; };
+  $('c2').oninput = e => { state.c2 = e.target.value; syncPaletteHighlight(); state._forcePreviewRedraw = true; };
+  if ($('posX')) $('posX').oninput = () => { state._forcePreviewRedraw = true; };
+  if ($('posY')) $('posY').oninput = () => { state._forcePreviewRedraw = true; };
+  if ($('showText')) $('showText').addEventListener('change', () => { state._forcePreviewRedraw = true; });
+  if ($('textColor')) $('textColor').oninput = () => { state._forcePreviewRedraw = true; };
+  $('textSize').oninput = e => { $('textSizeVal').textContent = e.target.value + '%'; state._forcePreviewRedraw = true; };
+  if ($('showLogo')) $('showLogo').addEventListener('change', () => { state._forcePreviewRedraw = true; });
   $('quality').onchange = () => { updateDuration(); refreshCapabilityBadge(); };
   $('fps').onchange = () => { updateDuration(); refreshCapabilityBadge(); };
   $('formatPref').onchange = () => { refreshCapabilityBadge(); };
@@ -12652,14 +12685,23 @@ async function exportOfflineVideo(opts) {
         style: state.style,
         analysis: { freq, time, peaks },
         timeSec: tSec,
+        t: tSec,
+        W, H, U, cx, cy, r,
         width: W,
         height: H,
         sizePct: sizeVal,
         sensPct: +$('sens').value,
         reactionPct: +$('react').value,
         glowPct: glowVal,
+        reaction,
+        glow: glowVal,
+        avg, bass, mid, treble,
+        c1: state.c1,
+        c2: state.c2,
+        paletteName: state.paletteName || '',
         posX: +$('posX').value / 100,
-        posY: +$('posY').value / 100
+        posY: +$('posY').value / 100,
+        isExport: !!state.exporting
       });
     } else if (isProPreset && proRenderAllowed && typeof drawNewProPreset === 'function') {
       drawNewProPreset(targetCtx, {
@@ -12745,7 +12787,7 @@ async function exportOfflineVideo(opts) {
     }
 
     // 5b. Optional Custom Text Overlay (Pro-only, separate from Kinetic Typography preset)
-    if (proRenderAllowed && state.customText && state.customText.show && state.style !== 'KINETIC TYPOGRAPHY' && typeof drawCustomTextOverlay === 'function') {
+    if ((proRenderAllowed || privRenderAllowed) && state.customText && state.customText.show && state.style !== 'KINETIC TYPOGRAPHY' && typeof drawCustomTextOverlay === 'function') {
       drawCustomTextOverlay(targetCtx, W, H, U, state.customText, {
         reactive: false, bass, mid, reaction, t: tSec, c1: state.c1, c2: state.c2
       });
