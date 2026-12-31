@@ -1,12 +1,12 @@
 /* AY Music Visualizer — Minimal Network-First Service Worker (v3.2)
  * Enables Android Chrome installability & fast repeat opens while ALWAYS
  * fetching fresh HTML, runtime, subscription, and auth responses from the network. */
-const CACHE_NAME = 'ay-mv-static-v3.3';
+const CACHE_NAME = 'ay-mv-static-v3.4';
 const STATIC_ASSETS = [
-  '/manifest.webmanifest?v=3.3',
-  '/icons/icon-192.png?v=3.3',
-  '/icons/icon-512.png?v=3.3',
-  '/icons/icon-maskable-512.png?v=3.3'
+  '/manifest.webmanifest?v=3.4',
+  '/icons/icon-192.png?v=3.4',
+  '/icons/icon-512.png?v=3.4',
+  '/icons/icon-maskable-512.png?v=3.4'
 ];
 
 self.addEventListener('install', (event) => {
