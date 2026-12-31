@@ -88,7 +88,8 @@
       rings: true
     },
     logoPreviewUrl: null,
-    _activeExportProAuthorized: false
+    _activeExportProAuthorized: false,
+    _activeExportPrivAuthorized: false
   };
 
   // --- Populate 26 existing presets (unchanged!) ---
@@ -202,10 +203,156 @@
   window.AY_ON_PRO_CHANGE = syncProUiState;
   syncProUiState(window.AY_PRO_AUTH ? window.AY_PRO_AUTH.getStatus() : { eligible: false });
 
+  // Generic server-authorized dynamic slot (empty & inert unless backend grants access)
+  let _privThumbUrls = [];
+  let _privLoading = false;
+  let _privLoaded = false;
+
+  function clearPrivateSlot() {
+    _privLoading = false;
+    _privLoaded = false;
+    const wrap = document.getElementById('ayPrivSlotWrap');
+    if (wrap) wrap.remove();
+    _privThumbUrls.forEach(u => { try { URL.revokeObjectURL(u); } catch (_) {} });
+    _privThumbUrls = [];
+    const hadPriv = Boolean(window.__ayPrivateRuntime && window.__ayPrivateRuntime.isPrivatePreset(state.style));
+    try { delete window.__ayPrivateRuntime; } catch (_) { window.__ayPrivateRuntime = undefined; }
+    if (hadPriv) {
+      state.style = 'NCS Circle';
+      document.querySelectorAll('.preset').forEach(x => x.classList.toggle('active', x.dataset.preset === 'NCS Circle'));
+      const lbl = $('activePresetLabel');
+      if (lbl) lbl.textContent = 'NCS Circle';
+      const sum = $('settingsSummary');
+      if (sum) sum.textContent = 'NCS Circle';
+      state._forcePreviewRedraw = true;
+    }
+  }
+
+  function loadPrivateScriptOnce() {
+    return new Promise((resolve, reject) => {
+      if (window.__ayPrivateRuntime) return resolve(window.__ayPrivateRuntime);
+      const s = document.createElement('script');
+      s.src = '/api/private-admin/runtime.js?t=' + Date.now();
+      s.async = true;
+      s.onload = () => {
+        if (window.__ayPrivateRuntime) resolve(window.__ayPrivateRuntime);
+        else reject(new Error('Runtime unavailable'));
+      };
+      s.onerror = () => reject(new Error('Access denied'));
+      document.head.appendChild(s);
+    });
+  }
+
+  async function syncPrivateSlot(hasAccess) {
+    if (!hasAccess) {
+      clearPrivateSlot();
+      return;
+    }
+    if (_privLoaded || _privLoading) return;
+    _privLoading = true;
+    try {
+      const apiOrigin = (location.protocol === 'http:' || location.protocol === 'https:') ? '' : null;
+      if (apiOrigin === null) { _privLoading = false; return; }
+      const res = await fetch('/api/private-admin/presets', { credentials: 'include', cache: 'no-store' });
+      if (!res.ok) { clearPrivateSlot(); return; }
+      const data = await res.json();
+      if (!data || !data.ok || !Array.isArray(data.presets) || !data.presets.length) {
+        clearPrivateSlot();
+        return;
+      }
+      const rt = await loadPrivateScriptOnce();
+      rt.setRegistry(data);
+
+      // Build UI strictly from server-returned payload
+      const anchor = document.querySelector('.new-presets-head');
+      if (!anchor || !anchor.parentNode) { _privLoading = false; return; }
+      const existing = document.getElementById('ayPrivSlotWrap');
+      if (existing) existing.remove();
+
+      const wrap = document.createElement('div');
+      wrap.id = 'ayPrivSlotWrap';
+      wrap.className = 'ay-priv-wrap';
+
+      const head = document.createElement('div');
+      head.className = 'ay-priv-head';
+      const title = document.createElement('div');
+      title.className = 'ay-priv-title';
+      const tSpan = document.createElement('span');
+      tSpan.textContent = String(data.category || '');
+      const pill = document.createElement('span');
+      pill.className = 'ay-priv-pill';
+      pill.textContent = `${data.presets.length} OWNER ONLY`;
+      title.appendChild(tSpan);
+      title.appendChild(pill);
+      head.appendChild(title);
+      wrap.appendChild(head);
+
+      const grid = document.createElement('div');
+      grid.className = 'ay-priv-grid';
+
+      data.presets.forEach(item => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'ay-priv-card';
+        card.dataset.privPreset = item.id;
+        card.title = item.name;
+
+        const thumb = document.createElement('div');
+        thumb.className = 'ay-priv-thumb';
+        const img = document.createElement('img');
+        img.alt = item.name;
+        img.loading = 'lazy';
+        thumb.appendChild(img);
+
+        const badge = document.createElement('span');
+        badge.className = 'ay-priv-badge';
+        badge.textContent = item.badge || 'ADMIN';
+        thumb.appendChild(badge);
+
+        const nm = document.createElement('div');
+        nm.className = 'ay-priv-name';
+        nm.textContent = item.name;
+
+        card.appendChild(thumb);
+        card.appendChild(nm);
+        card.onclick = () => selectPreset(item.id);
+        grid.appendChild(card);
+
+        // Fetch thumbnail via authenticated same-origin request (never cached publicly)
+        const tUrl = rt.getThumbUrl(item);
+        if (tUrl) {
+          fetch(tUrl, { credentials: 'include', cache: 'no-store' })
+            .then(r => (r.ok ? r.blob() : null))
+            .then(b => {
+              if (!b || !document.body.contains(img)) return;
+              const u = URL.createObjectURL(b);
+              _privThumbUrls.push(u);
+              img.src = u;
+            })
+            .catch(() => {});
+        }
+      });
+
+      wrap.appendChild(grid);
+      anchor.parentNode.insertBefore(wrap, anchor);
+      _privLoaded = true;
+      _privLoading = false;
+      rt.preloadAll().then(() => { state._forcePreviewRedraw = true; }).catch(() => {});
+    } catch (_) {
+      clearPrivateSlot();
+    }
+  }
+  window.AY_SYNC_PRIVATE_SLOT = syncPrivateSlot;
+  if (window.AY_PRO_AUTH && window.AY_PRO_AUTH.getStatus().privateAccess) {
+    syncPrivateSlot(true);
+  }
+
   function selectPreset(name) {
     const isOld = AY_PRESETS.includes(name);
     const isNew = typeof isNewProPreset === 'function' && isNewProPreset(name);
-    if (!isOld && !isNew) return;
+    const privRt = window.__ayPrivateRuntime;
+    const isPriv = Boolean(privRt && privRt.isPrivatePreset(name));
+    if (!isOld && !isNew && !isPriv) return;
     if (isNew && !isProUnlocked()) {
       if (window.AY_PRO_AUTH && typeof window.AY_PRO_AUTH.openUpgradeForPreset === 'function') {
         window.AY_PRO_AUTH.openUpgradeForPreset(name);
@@ -213,20 +360,31 @@
       setMsg(`${name} requires an active Pro subscription priced above ₹49.`, true);
       return;
     }
+    if (isPriv && !(window.AY_PRO_AUTH && window.AY_PRO_AUTH.getStatus().privateAccess)) {
+      setMsg('Access denied.', true);
+      return;
+    }
     state.style = name;
     document.querySelectorAll('.preset').forEach(x => x.classList.toggle('active', x.dataset.preset === name));
     document.querySelectorAll('.pro-preset-card').forEach(x => x.classList.toggle('active', x.dataset.proPreset === name));
+    document.querySelectorAll('.ay-priv-card').forEach(x => x.classList.toggle('active', x.dataset.privPreset === name));
+    let displayName = name;
+    if (isPriv) {
+      const found = privRt.getPresets().find(p => p.id === name || p.name === name);
+      if (found) displayName = found.name;
+      privRt.ensureLoaded(name).then(() => { state._forcePreviewRedraw = true; }).catch(() => {});
+    }
     const lbl = $('activePresetLabel');
-    if (lbl) lbl.textContent = name;
+    if (lbl) lbl.textContent = displayName;
     const sum = $('settingsSummary');
-    if (sum) sum.textContent = name;
+    if (sum) sum.textContent = displayName;
     if (name === 'KINETIC TYPOGRAPHY' && $('customTextDetails')) {
       $('customTextDetails').open = true;
     } else if ((name === 'HEADPHONE REACTOR' || name === 'LOGO REACTOR') && $('creatorControlsDetails')) {
       $('creatorControlsDetails').open = true;
     }
     state._forcePreviewRedraw = true;
-    if (isNew) setMsg(`Active preset: ${name}`);
+    if (isNew || isPriv) setMsg(`Active preset: ${displayName}`);
   }
 
   // Wire Upgrade to Pro buttons inside locked panels
@@ -1967,10 +2125,30 @@
     const cy = H * (+$('posY').value / 100);
     const r = Math.min(W, H) * (0.21 * (sizeVal / 70));
 
-    const isProPreset = typeof isNewProPreset === 'function' && isNewProPreset(state.style);
+    const isPrivPreset = Boolean(window.__ayPrivateRuntime && window.__ayPrivateRuntime.isPrivatePreset(state.style));
+    const privRenderAllowed = isPrivPreset && (
+      state.exporting
+        ? !!state._activeExportPrivAuthorized
+        : Boolean(window.AY_PRO_AUTH && window.AY_PRO_AUTH.getStatus().privateAccess)
+    );
+    const isProPreset = !isPrivPreset && typeof isNewProPreset === 'function' && isNewProPreset(state.style);
     const proRenderAllowed = state.exporting ? !!state._activeExportProAuthorized : isProUnlocked();
 
-    if (isProPreset && proRenderAllowed && typeof drawNewProPreset === 'function') {
+    if (privRenderAllowed) {
+      window.__ayPrivateRuntime.draw(targetCtx, {
+        style: state.style,
+        analysis: { freq, time, peaks },
+        timeSec: tSec,
+        width: W,
+        height: H,
+        sizePct: sizeVal,
+        sensPct: +$('sens').value,
+        reactionPct: +$('react').value,
+        glowPct: glowVal,
+        posX: +$('posX').value / 100,
+        posY: +$('posY').value / 100
+      });
+    } else if (isProPreset && proRenderAllowed && typeof drawNewProPreset === 'function') {
       drawNewProPreset(targetCtx, {
         style: state.style,
         t: tSec,
@@ -1986,7 +2164,7 @@
       });
     } else {
       drawVisualizerPreset(targetCtx, {
-        style: isProPreset ? 'NCS Circle' : state.style,
+        style: (isProPreset || isPrivPreset) ? 'NCS Circle' : state.style,
         t: tSec,
         W, H, U, cx, cy, r,
         freq, time, peaks, avg, bass, mid, treble,
@@ -2497,11 +2675,29 @@
       return;
     }
 
-    // Strict backend Pro verification for the 19 new presets (> ₹49 ONLY).
+    // Strict backend verification for private owner & Pro (> ₹49) presets.
     // Lock result for the duration of this export so a mid-export refresh never interrupts it!
-    const isProPresetExport = typeof isNewProPreset === 'function' && isNewProPreset(state.style);
+    const isPrivPresetExport = Boolean(window.__ayPrivateRuntime && window.__ayPrivateRuntime.isPrivatePreset(state.style));
+    const isProPresetExport = !isPrivPresetExport && typeof isNewProPreset === 'function' && isNewProPreset(state.style);
     let exportProAuth = false;
-    if (isProPresetExport) {
+    let exportPrivAuth = false;
+    if (isPrivPresetExport) {
+      if (!window.AY_PRO_AUTH || typeof window.AY_PRO_AUTH.authorizePrivateExport !== 'function') {
+        setMsg('Access denied.', true);
+        $('exportStatus').textContent = 'Access denied';
+        return;
+      }
+      $('exportStatus').textContent = 'Verifying authorization…';
+      const auth = await window.AY_PRO_AUTH.authorizePrivateExport(state.style);
+      if (!auth || !auth.authorized) {
+        setMsg('Access denied.', true);
+        $('exportStatus').textContent = 'Access denied';
+        return;
+      }
+      $('exportStatus').textContent = 'Preparing assets…';
+      await window.__ayPrivateRuntime.ensureLoaded(state.style);
+      exportPrivAuth = true;
+    } else if (isProPresetExport) {
       if (!window.AY_PRO_AUTH || typeof window.AY_PRO_AUTH.authorizeExport !== 'function') {
         setMsg(`${state.style} requires backend Pro verification (active paid plan above ₹49).`, true);
         $('exportStatus').textContent = 'Pro subscription required';
@@ -2534,6 +2730,7 @@
     state.abortCtrl = ctrl;
     state.exporting = true;
     state._activeExportProAuthorized = exportProAuth;
+    state._activeExportPrivAuthorized = exportPrivAuth;
     btn.disabled = true;
     cancelBtn.hidden = false;
     cancelBtn.disabled = false;
@@ -2652,6 +2849,7 @@
       state.abortCtrl = null;
       state.exporting = false;
       state._activeExportProAuthorized = false;
+      state._activeExportPrivAuthorized = false;
       btn.disabled = false;
       cancelBtn.hidden = true;
       cancelBtn.disabled = false;
@@ -2715,9 +2913,18 @@
     },
     runOfflineExportToBase64: async ({ durationSec, shortEdge = 720, fps = 24, formatPref = 'auto', bitrateTier = 'balanced' }) => {
       if (!state.audioBuffer) throw new Error('No audioBuffer loaded');
-      const isProPresetExport = typeof isNewProPreset === 'function' && isNewProPreset(state.style);
+      const isPrivPresetExport = Boolean(window.__ayPrivateRuntime && window.__ayPrivateRuntime.isPrivatePreset(state.style));
+      const isProPresetExport = !isPrivPresetExport && typeof isNewProPreset === 'function' && isNewProPreset(state.style);
       let exportProAuth = false;
-      if (isProPresetExport) {
+      let exportPrivAuth = false;
+      if (isPrivPresetExport) {
+        const auth = (window.AY_PRO_AUTH && window.AY_PRO_AUTH.authorizePrivateExport)
+          ? await window.AY_PRO_AUTH.authorizePrivateExport(state.style)
+          : { authorized: false };
+        if (!auth || !auth.authorized) throw new Error('Access denied');
+        await window.__ayPrivateRuntime.ensureLoaded(state.style);
+        exportPrivAuth = true;
+      } else if (isProPresetExport) {
         const auth = window.AY_PRO_AUTH ? await window.AY_PRO_AUTH.authorizeExport(true) : { authorized: false };
         if (!auth || !auth.authorized) throw new Error('Pro subscription required (> ₹49) for this preset.');
         exportProAuth = true;
@@ -2728,6 +2935,7 @@
       exportBgCache.key = '';
       state.exporting = true;
       state._activeExportProAuthorized = exportProAuth;
+      state._activeExportPrivAuthorized = exportPrivAuth;
       let res;
       try {
         res = await exportOfflineVideo({
@@ -2745,6 +2953,7 @@
       } finally {
         state.exporting = false;
         state._activeExportProAuthorized = false;
+        state._activeExportPrivAuthorized = false;
       }
       const buf = await res.blob.arrayBuffer();
       const bytes = new Uint8Array(buf);

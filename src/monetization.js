@@ -61,10 +61,12 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
       const data = await res.json();
       const price = Number(data.priceInr || 0);
       const isAdmin = Boolean(data.isAdmin === true && data.status === 'active');
+      const hasPrivate = Boolean(isAdmin && data.privateAccess === true);
       const isOk = Boolean(isAdmin || (data.eligible === true && data.status === 'active' && price > 49));
       proState = Object.freeze({
         eligible: isOk,
         isAdmin,
+        privateAccess: hasPrivate,
         plan: String(data.plan || 'free'),
         priceInr: price,
         status: String(data.status || 'none'),
@@ -81,6 +83,7 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
       proState = Object.freeze({
         eligible: false,
         isAdmin: false,
+        privateAccess: false,
         plan: 'free',
         priceInr: 0,
         status: 'unverified',
@@ -90,6 +93,7 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
     }
     try {
       if (typeof window.AY_ON_PRO_CHANGE === 'function') window.AY_ON_PRO_CHANGE(proState);
+      if (typeof window.AY_SYNC_PRIVATE_SLOT === 'function') window.AY_SYNC_PRIVATE_SLOT(Boolean(proState.privateAccess));
     } catch (_) {}
     syncAuthUI();
     syncPricingUI();
@@ -112,6 +116,7 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
         proState = Object.freeze({
           eligible: false,
           isAdmin: false,
+          privateAccess: false,
           plan: String(data.plan || 'free'),
           priceInr: Number(data.priceInr || 0),
           status: String(data.status || 'denied'),
@@ -119,10 +124,31 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
           reason: String(data.reason || 'unauthorized')
         });
         if (typeof window.AY_ON_PRO_CHANGE === 'function') window.AY_ON_PRO_CHANGE(proState);
+        if (typeof window.AY_SYNC_PRIVATE_SLOT === 'function') window.AY_SYNC_PRIVATE_SLOT(false);
       }
       return { authorized: ok, status: proState };
     } catch (_) {
       return { authorized: false, status: proState };
+    }
+  }
+
+  async function authorizePrivateExportOnBackend(presetId) {
+    try {
+      const res = await fetch(`${apiBase()}/api/export/authorize`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        cache: 'no-store',
+        body: JSON.stringify({ isPrivatePreset: true, presetId: String(presetId || '') })
+      });
+      const data = await res.json().catch(() => ({}));
+      const ok = Boolean(res.ok && data.authorized === true && data.privateAccess === true);
+      if (!ok && typeof window.AY_SYNC_PRIVATE_SLOT === 'function') {
+        window.AY_SYNC_PRIVATE_SLOT(false);
+      }
+      return { authorized: ok, error: data.error || (ok ? '' : 'Access denied') };
+    } catch (_) {
+      return { authorized: false, error: 'Access denied' };
     }
   }
 
@@ -144,6 +170,7 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
     getStatus: () => ({ ...proState }),
     refreshStatus: refreshProStatus,
     authorizeExport: authorizeExportOnBackend,
+    authorizePrivateExport: authorizePrivateExportOnBackend,
     openUpgradeForPreset
   });
 
@@ -377,6 +404,7 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
   if ($('accCsvBtn')) $('accCsvBtn').onclick = () => downloadUsersCsv();
   if ($('signOutBtn')) {
     $('signOutBtn').onclick = async () => {
+      try { if (typeof window.AY_SYNC_PRIVATE_SLOT === 'function') window.AY_SYNC_PRIVATE_SLOT(false); } catch (_) {}
       currentUser = null;
       userPlan = 'free';
       try { localStorage.removeItem(AUTH_KEY); } catch (_) {}

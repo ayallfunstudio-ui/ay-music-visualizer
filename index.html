@@ -2016,6 +2016,109 @@ body.auth-locked .preview-dock.is-docked {
 }
 .ay-acc-btn[hidden] { display: none !important; }
 
+/* Dynamic server-authorized owner preset grid (markup injected only when backend grants access) */
+.ay-priv-wrap {
+  margin: 14px 0 16px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 198, 72, 0.35);
+  background: linear-gradient(180deg, rgba(36, 24, 10, 0.52), rgba(14, 14, 24, 0.62));
+}
+.ay-priv-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.ay-priv-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #ffd97a;
+}
+.ay-priv-pill {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 210, 102, 0.55);
+  background: rgba(255, 178, 48, 0.16);
+  color: #ffe5a1;
+  letter-spacing: 0.04em;
+}
+.ay-priv-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 720px) {
+  .ay-priv-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+.ay-priv-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 200, 88, 0.28);
+  background: #0b0d17;
+  color: #fff3d1;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.ay-priv-card:hover {
+  transform: translateY(-1px);
+  border-color: rgba(255, 210, 102, 0.65);
+}
+.ay-priv-card.active {
+  border-color: #ffbe3b;
+  box-shadow: 0 0 0 1px rgba(255, 190, 59, 0.75), 0 0 16px rgba(255, 152, 24, 0.35);
+}
+.ay-priv-thumb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #05060c;
+  overflow: hidden;
+}
+.ay-priv-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.ay-priv-badge {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  font-size: 9px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 999px;
+  color: #1c1200;
+  background: linear-gradient(135deg, #ffe285, #ff9d1c);
+  letter-spacing: 0.04em;
+}
+.ay-priv-name {
+  padding: 6px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #ffefc7;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 </style>
 </head>
 <body class="intro-lock">
@@ -6143,10 +6246,12 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
       const data = await res.json();
       const price = Number(data.priceInr || 0);
       const isAdmin = Boolean(data.isAdmin === true && data.status === 'active');
+      const hasPrivate = Boolean(isAdmin && data.privateAccess === true);
       const isOk = Boolean(isAdmin || (data.eligible === true && data.status === 'active' && price > 49));
       proState = Object.freeze({
         eligible: isOk,
         isAdmin,
+        privateAccess: hasPrivate,
         plan: String(data.plan || 'free'),
         priceInr: price,
         status: String(data.status || 'none'),
@@ -6163,6 +6268,7 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
       proState = Object.freeze({
         eligible: false,
         isAdmin: false,
+        privateAccess: false,
         plan: 'free',
         priceInr: 0,
         status: 'unverified',
@@ -6172,6 +6278,7 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
     }
     try {
       if (typeof window.AY_ON_PRO_CHANGE === 'function') window.AY_ON_PRO_CHANGE(proState);
+      if (typeof window.AY_SYNC_PRIVATE_SLOT === 'function') window.AY_SYNC_PRIVATE_SLOT(Boolean(proState.privateAccess));
     } catch (_) {}
     syncAuthUI();
     syncPricingUI();
@@ -6194,6 +6301,7 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
         proState = Object.freeze({
           eligible: false,
           isAdmin: false,
+          privateAccess: false,
           plan: String(data.plan || 'free'),
           priceInr: Number(data.priceInr || 0),
           status: String(data.status || 'denied'),
@@ -6201,10 +6309,31 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
           reason: String(data.reason || 'unauthorized')
         });
         if (typeof window.AY_ON_PRO_CHANGE === 'function') window.AY_ON_PRO_CHANGE(proState);
+        if (typeof window.AY_SYNC_PRIVATE_SLOT === 'function') window.AY_SYNC_PRIVATE_SLOT(false);
       }
       return { authorized: ok, status: proState };
     } catch (_) {
       return { authorized: false, status: proState };
+    }
+  }
+
+  async function authorizePrivateExportOnBackend(presetId) {
+    try {
+      const res = await fetch(`${apiBase()}/api/export/authorize`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        cache: 'no-store',
+        body: JSON.stringify({ isPrivatePreset: true, presetId: String(presetId || '') })
+      });
+      const data = await res.json().catch(() => ({}));
+      const ok = Boolean(res.ok && data.authorized === true && data.privateAccess === true);
+      if (!ok && typeof window.AY_SYNC_PRIVATE_SLOT === 'function') {
+        window.AY_SYNC_PRIVATE_SLOT(false);
+      }
+      return { authorized: ok, error: data.error || (ok ? '' : 'Access denied') };
+    } catch (_) {
+      return { authorized: false, error: 'Access denied' };
     }
   }
 
@@ -6226,6 +6355,7 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
     getStatus: () => ({ ...proState }),
     refreshStatus: refreshProStatus,
     authorizeExport: authorizeExportOnBackend,
+    authorizePrivateExport: authorizePrivateExportOnBackend,
     openUpgradeForPreset
   });
 
@@ -6459,6 +6589,7 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
   if ($('accCsvBtn')) $('accCsvBtn').onclick = () => downloadUsersCsv();
   if ($('signOutBtn')) {
     $('signOutBtn').onclick = async () => {
+      try { if (typeof window.AY_SYNC_PRIVATE_SLOT === 'function') window.AY_SYNC_PRIVATE_SLOT(false); } catch (_) {}
       currentUser = null;
       userPlan = 'free';
       try { localStorage.removeItem(AUTH_KEY); } catch (_) {}
@@ -10470,7 +10601,8 @@ async function exportOfflineVideo(opts) {
       rings: true
     },
     logoPreviewUrl: null,
-    _activeExportProAuthorized: false
+    _activeExportProAuthorized: false,
+    _activeExportPrivAuthorized: false
   };
 
   // --- Populate 26 existing presets (unchanged!) ---
@@ -10584,10 +10716,156 @@ async function exportOfflineVideo(opts) {
   window.AY_ON_PRO_CHANGE = syncProUiState;
   syncProUiState(window.AY_PRO_AUTH ? window.AY_PRO_AUTH.getStatus() : { eligible: false });
 
+  // Generic server-authorized dynamic slot (empty & inert unless backend grants access)
+  let _privThumbUrls = [];
+  let _privLoading = false;
+  let _privLoaded = false;
+
+  function clearPrivateSlot() {
+    _privLoading = false;
+    _privLoaded = false;
+    const wrap = document.getElementById('ayPrivSlotWrap');
+    if (wrap) wrap.remove();
+    _privThumbUrls.forEach(u => { try { URL.revokeObjectURL(u); } catch (_) {} });
+    _privThumbUrls = [];
+    const hadPriv = Boolean(window.__ayPrivateRuntime && window.__ayPrivateRuntime.isPrivatePreset(state.style));
+    try { delete window.__ayPrivateRuntime; } catch (_) { window.__ayPrivateRuntime = undefined; }
+    if (hadPriv) {
+      state.style = 'NCS Circle';
+      document.querySelectorAll('.preset').forEach(x => x.classList.toggle('active', x.dataset.preset === 'NCS Circle'));
+      const lbl = $('activePresetLabel');
+      if (lbl) lbl.textContent = 'NCS Circle';
+      const sum = $('settingsSummary');
+      if (sum) sum.textContent = 'NCS Circle';
+      state._forcePreviewRedraw = true;
+    }
+  }
+
+  function loadPrivateScriptOnce() {
+    return new Promise((resolve, reject) => {
+      if (window.__ayPrivateRuntime) return resolve(window.__ayPrivateRuntime);
+      const s = document.createElement('script');
+      s.src = '/api/private-admin/runtime.js?t=' + Date.now();
+      s.async = true;
+      s.onload = () => {
+        if (window.__ayPrivateRuntime) resolve(window.__ayPrivateRuntime);
+        else reject(new Error('Runtime unavailable'));
+      };
+      s.onerror = () => reject(new Error('Access denied'));
+      document.head.appendChild(s);
+    });
+  }
+
+  async function syncPrivateSlot(hasAccess) {
+    if (!hasAccess) {
+      clearPrivateSlot();
+      return;
+    }
+    if (_privLoaded || _privLoading) return;
+    _privLoading = true;
+    try {
+      const apiOrigin = (location.protocol === 'http:' || location.protocol === 'https:') ? '' : null;
+      if (apiOrigin === null) { _privLoading = false; return; }
+      const res = await fetch('/api/private-admin/presets', { credentials: 'include', cache: 'no-store' });
+      if (!res.ok) { clearPrivateSlot(); return; }
+      const data = await res.json();
+      if (!data || !data.ok || !Array.isArray(data.presets) || !data.presets.length) {
+        clearPrivateSlot();
+        return;
+      }
+      const rt = await loadPrivateScriptOnce();
+      rt.setRegistry(data);
+
+      // Build UI strictly from server-returned payload
+      const anchor = document.querySelector('.new-presets-head');
+      if (!anchor || !anchor.parentNode) { _privLoading = false; return; }
+      const existing = document.getElementById('ayPrivSlotWrap');
+      if (existing) existing.remove();
+
+      const wrap = document.createElement('div');
+      wrap.id = 'ayPrivSlotWrap';
+      wrap.className = 'ay-priv-wrap';
+
+      const head = document.createElement('div');
+      head.className = 'ay-priv-head';
+      const title = document.createElement('div');
+      title.className = 'ay-priv-title';
+      const tSpan = document.createElement('span');
+      tSpan.textContent = String(data.category || '');
+      const pill = document.createElement('span');
+      pill.className = 'ay-priv-pill';
+      pill.textContent = `${data.presets.length} OWNER ONLY`;
+      title.appendChild(tSpan);
+      title.appendChild(pill);
+      head.appendChild(title);
+      wrap.appendChild(head);
+
+      const grid = document.createElement('div');
+      grid.className = 'ay-priv-grid';
+
+      data.presets.forEach(item => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'ay-priv-card';
+        card.dataset.privPreset = item.id;
+        card.title = item.name;
+
+        const thumb = document.createElement('div');
+        thumb.className = 'ay-priv-thumb';
+        const img = document.createElement('img');
+        img.alt = item.name;
+        img.loading = 'lazy';
+        thumb.appendChild(img);
+
+        const badge = document.createElement('span');
+        badge.className = 'ay-priv-badge';
+        badge.textContent = item.badge || 'ADMIN';
+        thumb.appendChild(badge);
+
+        const nm = document.createElement('div');
+        nm.className = 'ay-priv-name';
+        nm.textContent = item.name;
+
+        card.appendChild(thumb);
+        card.appendChild(nm);
+        card.onclick = () => selectPreset(item.id);
+        grid.appendChild(card);
+
+        // Fetch thumbnail via authenticated same-origin request (never cached publicly)
+        const tUrl = rt.getThumbUrl(item);
+        if (tUrl) {
+          fetch(tUrl, { credentials: 'include', cache: 'no-store' })
+            .then(r => (r.ok ? r.blob() : null))
+            .then(b => {
+              if (!b || !document.body.contains(img)) return;
+              const u = URL.createObjectURL(b);
+              _privThumbUrls.push(u);
+              img.src = u;
+            })
+            .catch(() => {});
+        }
+      });
+
+      wrap.appendChild(grid);
+      anchor.parentNode.insertBefore(wrap, anchor);
+      _privLoaded = true;
+      _privLoading = false;
+      rt.preloadAll().then(() => { state._forcePreviewRedraw = true; }).catch(() => {});
+    } catch (_) {
+      clearPrivateSlot();
+    }
+  }
+  window.AY_SYNC_PRIVATE_SLOT = syncPrivateSlot;
+  if (window.AY_PRO_AUTH && window.AY_PRO_AUTH.getStatus().privateAccess) {
+    syncPrivateSlot(true);
+  }
+
   function selectPreset(name) {
     const isOld = AY_PRESETS.includes(name);
     const isNew = typeof isNewProPreset === 'function' && isNewProPreset(name);
-    if (!isOld && !isNew) return;
+    const privRt = window.__ayPrivateRuntime;
+    const isPriv = Boolean(privRt && privRt.isPrivatePreset(name));
+    if (!isOld && !isNew && !isPriv) return;
     if (isNew && !isProUnlocked()) {
       if (window.AY_PRO_AUTH && typeof window.AY_PRO_AUTH.openUpgradeForPreset === 'function') {
         window.AY_PRO_AUTH.openUpgradeForPreset(name);
@@ -10595,20 +10873,31 @@ async function exportOfflineVideo(opts) {
       setMsg(`${name} requires an active Pro subscription priced above ₹49.`, true);
       return;
     }
+    if (isPriv && !(window.AY_PRO_AUTH && window.AY_PRO_AUTH.getStatus().privateAccess)) {
+      setMsg('Access denied.', true);
+      return;
+    }
     state.style = name;
     document.querySelectorAll('.preset').forEach(x => x.classList.toggle('active', x.dataset.preset === name));
     document.querySelectorAll('.pro-preset-card').forEach(x => x.classList.toggle('active', x.dataset.proPreset === name));
+    document.querySelectorAll('.ay-priv-card').forEach(x => x.classList.toggle('active', x.dataset.privPreset === name));
+    let displayName = name;
+    if (isPriv) {
+      const found = privRt.getPresets().find(p => p.id === name || p.name === name);
+      if (found) displayName = found.name;
+      privRt.ensureLoaded(name).then(() => { state._forcePreviewRedraw = true; }).catch(() => {});
+    }
     const lbl = $('activePresetLabel');
-    if (lbl) lbl.textContent = name;
+    if (lbl) lbl.textContent = displayName;
     const sum = $('settingsSummary');
-    if (sum) sum.textContent = name;
+    if (sum) sum.textContent = displayName;
     if (name === 'KINETIC TYPOGRAPHY' && $('customTextDetails')) {
       $('customTextDetails').open = true;
     } else if ((name === 'HEADPHONE REACTOR' || name === 'LOGO REACTOR') && $('creatorControlsDetails')) {
       $('creatorControlsDetails').open = true;
     }
     state._forcePreviewRedraw = true;
-    if (isNew) setMsg(`Active preset: ${name}`);
+    if (isNew || isPriv) setMsg(`Active preset: ${displayName}`);
   }
 
   // Wire Upgrade to Pro buttons inside locked panels
@@ -12349,10 +12638,30 @@ async function exportOfflineVideo(opts) {
     const cy = H * (+$('posY').value / 100);
     const r = Math.min(W, H) * (0.21 * (sizeVal / 70));
 
-    const isProPreset = typeof isNewProPreset === 'function' && isNewProPreset(state.style);
+    const isPrivPreset = Boolean(window.__ayPrivateRuntime && window.__ayPrivateRuntime.isPrivatePreset(state.style));
+    const privRenderAllowed = isPrivPreset && (
+      state.exporting
+        ? !!state._activeExportPrivAuthorized
+        : Boolean(window.AY_PRO_AUTH && window.AY_PRO_AUTH.getStatus().privateAccess)
+    );
+    const isProPreset = !isPrivPreset && typeof isNewProPreset === 'function' && isNewProPreset(state.style);
     const proRenderAllowed = state.exporting ? !!state._activeExportProAuthorized : isProUnlocked();
 
-    if (isProPreset && proRenderAllowed && typeof drawNewProPreset === 'function') {
+    if (privRenderAllowed) {
+      window.__ayPrivateRuntime.draw(targetCtx, {
+        style: state.style,
+        analysis: { freq, time, peaks },
+        timeSec: tSec,
+        width: W,
+        height: H,
+        sizePct: sizeVal,
+        sensPct: +$('sens').value,
+        reactionPct: +$('react').value,
+        glowPct: glowVal,
+        posX: +$('posX').value / 100,
+        posY: +$('posY').value / 100
+      });
+    } else if (isProPreset && proRenderAllowed && typeof drawNewProPreset === 'function') {
       drawNewProPreset(targetCtx, {
         style: state.style,
         t: tSec,
@@ -12368,7 +12677,7 @@ async function exportOfflineVideo(opts) {
       });
     } else {
       drawVisualizerPreset(targetCtx, {
-        style: isProPreset ? 'NCS Circle' : state.style,
+        style: (isProPreset || isPrivPreset) ? 'NCS Circle' : state.style,
         t: tSec,
         W, H, U, cx, cy, r,
         freq, time, peaks, avg, bass, mid, treble,
@@ -12879,11 +13188,29 @@ async function exportOfflineVideo(opts) {
       return;
     }
 
-    // Strict backend Pro verification for the 19 new presets (> ₹49 ONLY).
+    // Strict backend verification for private owner & Pro (> ₹49) presets.
     // Lock result for the duration of this export so a mid-export refresh never interrupts it!
-    const isProPresetExport = typeof isNewProPreset === 'function' && isNewProPreset(state.style);
+    const isPrivPresetExport = Boolean(window.__ayPrivateRuntime && window.__ayPrivateRuntime.isPrivatePreset(state.style));
+    const isProPresetExport = !isPrivPresetExport && typeof isNewProPreset === 'function' && isNewProPreset(state.style);
     let exportProAuth = false;
-    if (isProPresetExport) {
+    let exportPrivAuth = false;
+    if (isPrivPresetExport) {
+      if (!window.AY_PRO_AUTH || typeof window.AY_PRO_AUTH.authorizePrivateExport !== 'function') {
+        setMsg('Access denied.', true);
+        $('exportStatus').textContent = 'Access denied';
+        return;
+      }
+      $('exportStatus').textContent = 'Verifying authorization…';
+      const auth = await window.AY_PRO_AUTH.authorizePrivateExport(state.style);
+      if (!auth || !auth.authorized) {
+        setMsg('Access denied.', true);
+        $('exportStatus').textContent = 'Access denied';
+        return;
+      }
+      $('exportStatus').textContent = 'Preparing assets…';
+      await window.__ayPrivateRuntime.ensureLoaded(state.style);
+      exportPrivAuth = true;
+    } else if (isProPresetExport) {
       if (!window.AY_PRO_AUTH || typeof window.AY_PRO_AUTH.authorizeExport !== 'function') {
         setMsg(`${state.style} requires backend Pro verification (active paid plan above ₹49).`, true);
         $('exportStatus').textContent = 'Pro subscription required';
@@ -12916,6 +13243,7 @@ async function exportOfflineVideo(opts) {
     state.abortCtrl = ctrl;
     state.exporting = true;
     state._activeExportProAuthorized = exportProAuth;
+    state._activeExportPrivAuthorized = exportPrivAuth;
     btn.disabled = true;
     cancelBtn.hidden = false;
     cancelBtn.disabled = false;
@@ -13034,6 +13362,7 @@ async function exportOfflineVideo(opts) {
       state.abortCtrl = null;
       state.exporting = false;
       state._activeExportProAuthorized = false;
+      state._activeExportPrivAuthorized = false;
       btn.disabled = false;
       cancelBtn.hidden = true;
       cancelBtn.disabled = false;
@@ -13097,9 +13426,18 @@ async function exportOfflineVideo(opts) {
     },
     runOfflineExportToBase64: async ({ durationSec, shortEdge = 720, fps = 24, formatPref = 'auto', bitrateTier = 'balanced' }) => {
       if (!state.audioBuffer) throw new Error('No audioBuffer loaded');
-      const isProPresetExport = typeof isNewProPreset === 'function' && isNewProPreset(state.style);
+      const isPrivPresetExport = Boolean(window.__ayPrivateRuntime && window.__ayPrivateRuntime.isPrivatePreset(state.style));
+      const isProPresetExport = !isPrivPresetExport && typeof isNewProPreset === 'function' && isNewProPreset(state.style);
       let exportProAuth = false;
-      if (isProPresetExport) {
+      let exportPrivAuth = false;
+      if (isPrivPresetExport) {
+        const auth = (window.AY_PRO_AUTH && window.AY_PRO_AUTH.authorizePrivateExport)
+          ? await window.AY_PRO_AUTH.authorizePrivateExport(state.style)
+          : { authorized: false };
+        if (!auth || !auth.authorized) throw new Error('Access denied');
+        await window.__ayPrivateRuntime.ensureLoaded(state.style);
+        exportPrivAuth = true;
+      } else if (isProPresetExport) {
         const auth = window.AY_PRO_AUTH ? await window.AY_PRO_AUTH.authorizeExport(true) : { authorized: false };
         if (!auth || !auth.authorized) throw new Error('Pro subscription required (> ₹49) for this preset.');
         exportProAuth = true;
@@ -13110,6 +13448,7 @@ async function exportOfflineVideo(opts) {
       exportBgCache.key = '';
       state.exporting = true;
       state._activeExportProAuthorized = exportProAuth;
+      state._activeExportPrivAuthorized = exportPrivAuth;
       let res;
       try {
         res = await exportOfflineVideo({
@@ -13127,6 +13466,7 @@ async function exportOfflineVideo(opts) {
       } finally {
         state.exporting = false;
         state._activeExportProAuthorized = false;
+        state._activeExportPrivAuthorized = false;
       }
       const buf = await res.blob.arrayBuffer();
       const bytes = new Uint8Array(buf);
