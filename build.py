@@ -1,15 +1,21 @@
 #!/usr/bin/env python3
 """Bundle src/* + vendored mp4-muxer & webm-muxer + original AY logo into one standalone HTML file."""
-import base64
+import re
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path('/home/antigravity/ay-visualizer')
 SRC = ROOT / 'src'
-LOGO_DATA_URL = 'data:image/png;base64,' + base64.b64encode((ROOT / 'ay-logo.png').read_bytes()).decode('ascii')
+ORIG_HTML = Path('/home/antigravity/upload/fb61fbc6-4fa9-49c7-aad1-3714fc1a2183/AY_Music_Visualizer(7)-dsv3hl.html').read_text(encoding='utf-8')
+
+# Extract original embedded AY logo PNG verbatim so branding stays 100% authentic
+m = re.search(r'(data:image/png;base64,[A-Za-z0-9+/=]+)', ORIG_HTML)
+if not m:
+    raise RuntimeError('Could not extract original AY logo data URL')
+LOGO_DATA_URL = m.group(1)
 
 css = (SRC / 'styles.css').read_text(encoding='utf-8')
-mp4_muxer = (ROOT / 'vendor/mp4-muxer.js').read_text(encoding='utf-8')
-webm_muxer = (ROOT / 'vendor/webm-muxer.js').read_text(encoding='utf-8')
+mp4_muxer = (ROOT / 'vendor/node_modules/mp4-muxer/build/mp4-muxer.js').read_text(encoding='utf-8')
+webm_muxer = (ROOT / 'vendor/node_modules/webm-muxer/build/webm-muxer.js').read_text(encoding='utf-8')
 audio_fft = (SRC / 'audio_fft.js').read_text(encoding='utf-8')
 presets = (SRC / 'presets.js').read_text(encoding='utf-8')
 pro_presets = (SRC / 'pro_presets.js').read_text(encoding='utf-8')
@@ -23,6 +29,7 @@ pwa_js = (SRC / 'pwa.js').read_text(encoding='utf-8')
 def safe_js(s: str) -> str:
     return s.replace('</script', '<\\/script')
 
+import base64
 _splash_logo_bytes = (ROOT / 'ay_audio_logo.png').read_bytes()
 SPLASH_LOGO_DATA_URL = 'data:image/png;base64,' + base64.b64encode(_splash_logo_bytes).decode('ascii')
 
@@ -57,7 +64,7 @@ html = f"""<!doctype html>
   <img class="ay" src="{LOGO_DATA_URL}" alt="AY Allfun Studio logo">
   <div>
     <div class="brandname">AY MUSIC VISUALIZER</div>
-    <div class="sub">BY ALLFUN STUDIO</div>
+    <div class="sub">BY AY ALLFUN STUDIO</div>
   </div>
   <div class="header-actions">
     <button type="button" id="openPricingBtn" class="pro-pill-btn">Go Pro</button>
@@ -576,7 +583,7 @@ html = f"""<!doctype html>
 
 <div class="footer">
   <span class="privacy-tag">🔒 We do not save or store any of your files.</span>
-  <span>AY MUSIC VISUALIZER · BY ALLFUN STUDIO · v3.0</span>
+  <span>AY MUSIC VISUALIZER · BY AY ALLFUN STUDIO · v3.0</span>
   <a href="/privacy" class="replay-intro-btn" style="text-decoration:none">Privacy Policy</a>
   <button type="button" id="footerFeedbackBtn" class="replay-intro-btn">Feedback</button>
   <button type="button" id="replayIntro" class="replay-intro-btn">↻ Replay Intro</button>
@@ -591,7 +598,7 @@ html = f"""<!doctype html>
       <img src="{LOGO_DATA_URL}" alt="AY Allfun Studio logo" width="42" height="42" style="border-radius:11px">
       <div style="text-align:left">
         <div style="font-size:15px;font-weight:900;letter-spacing:.02em;color:#fff">AY MUSIC VISUALIZER</div>
-        <div style="font-size:10.5px;color:#9bb9bf;letter-spacing:.08em">BY ALLFUN STUDIO</div>
+        <div style="font-size:10.5px;color:#9bb9bf;letter-spacing:.08em">BY AY ALLFUN STUDIO</div>
       </div>
     </div>
     <div class="ay-gate-lock" aria-hidden="true">
@@ -754,6 +761,6 @@ html = f"""<!doctype html>
 </html>
 """
 
-out_path = ROOT / 'index.html'
+out_path = ROOT / 'AY_Music_Visualizer.html'
 out_path.write_text(html, encoding='utf-8')
 print(f'Built {out_path} ({out_path.stat().st_size:,} bytes, {html.count(chr(10))+1:,} lines)')

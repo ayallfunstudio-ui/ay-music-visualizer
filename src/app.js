@@ -769,7 +769,7 @@
     await loadAudioFile(wavFile, {
       isDemo: true,
       title: 'AY Neon Pulse (Demo)',
-      artist: 'Allfun Studio'
+      artist: 'AY Allfun Studio'
     });
     setMsg('Demo song loaded! Press Play or Export to test visualizer sync.');
   }
