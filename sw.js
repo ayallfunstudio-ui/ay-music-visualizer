@@ -1,7 +1,7 @@
-/* AY Music Visualizer — Minimal Network-First Service Worker (v3.1)
+/* AY Music Visualizer — Minimal Network-First Service Worker (v3.2)
  * Enables Android Chrome installability & fast repeat opens while ALWAYS
- * fetching fresh subscription/auth API responses from the network. */
-const CACHE_NAME = 'ay-mv-static-v3.1';
+ * fetching fresh HTML, runtime, subscription, and auth responses from the network. */
+const CACHE_NAME = 'ay-mv-static-v3.2';
 const STATIC_ASSETS = [
   '/manifest.webmanifest?v=3.1',
   '/icons/icon-192.png?v=3.1',
@@ -30,15 +30,15 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  // NEVER cache API calls or cross-origin requests
+  // NEVER cache API calls, private paths, or cross-origin requests
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/.well-known/')) {
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/private_admin') || url.pathname.startsWith('/.well-known/')) {
     return;
   }
-  // Network-first for HTML & manifest so icon/app updates propagate promptly
+  // Always fetch fresh HTML & manifest bypassing HTTP cache so installed PWAs update immediately
   if (req.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('.html') || url.pathname === '/manifest.webmanifest') {
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-store' })
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();

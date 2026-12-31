@@ -13,7 +13,12 @@
   // Register Service Worker on HTTPS / localhost for real Android Chrome installability
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+      navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).then((reg) => {
+        try { reg.update(); } catch (_) {}
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) { try { reg.update(); } catch (_) {} }
+        });
+      }).catch(() => {});
     });
   }
 

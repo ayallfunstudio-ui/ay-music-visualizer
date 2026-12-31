@@ -230,9 +230,12 @@
 
   function loadPrivateScriptOnce() {
     return new Promise((resolve, reject) => {
-      if (window.__ayPrivateRuntime) return resolve(window.__ayPrivateRuntime);
+      if (window.__ayPrivateRuntime && window.__ayPrivateRuntime.version === '2026-12-31-sync-v3') {
+        return resolve(window.__ayPrivateRuntime);
+      }
+      try { delete window.__ayPrivateRuntime; } catch (_) { window.__ayPrivateRuntime = undefined; }
       const s = document.createElement('script');
-      s.src = '/api/private-admin/runtime.js?t=' + Date.now();
+      s.src = '/api/private-admin/runtime.js?v=3.2&t=' + Date.now();
       s.async = true;
       s.onload = () => {
         if (window.__ayPrivateRuntime) resolve(window.__ayPrivateRuntime);
