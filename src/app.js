@@ -166,7 +166,7 @@
     const pill = $('newPresetsStatusPill');
     if (pill) {
       pill.textContent = (st && st.isAdmin)
-        ? '19 PRO · ADMIN'
+        ? '19 PRO · UNLOCKED'
         : unlocked ? '19 PRO · UNLOCKED' : '19 PRO · > ₹49';
       pill.classList.toggle('unlocked', unlocked);
     }
@@ -3041,4 +3041,24 @@
       };
     }
   };
+
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest && e.target.closest('[data-yt-play]');
+    if (!btn) return;
+    const id = btn.getAttribute('data-yt-play');
+    const title = btn.getAttribute('data-yt-title') || 'YouTube Video';
+    const url = btn.getAttribute('data-yt-url') || '';
+    if (!id) return;
+    if (window.top !== window.self && url) {
+      window.open(url, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    const iframe = document.createElement('iframe');
+    iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?rel=0&playsinline=1&autoplay=1`;
+    iframe.title = title;
+    iframe.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    iframe.allowFullscreen = true;
+    iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+    btn.replaceChildren(iframe);
+  });
 })();

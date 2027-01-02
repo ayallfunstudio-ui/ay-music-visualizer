@@ -113,7 +113,7 @@ html = f"""<!doctype html>
   <div class="uploads">
     <div class="upload" data-drop="audio">
       <label for="audioFile">♫ Song / Audio</label>
-      <input id="audioFile" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.opus,.webm,.3gp,.amr">
+      <input id="audioFile" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.opus,.webm,.3gp,.amr" hidden>
       <div class="filetools">
         <button type="button" class="upload-trigger" data-pick="audioFile">📁 Choose song</button>
       </div>
@@ -121,7 +121,7 @@ html = f"""<!doctype html>
     </div>
     <div class="upload" data-drop="bg">
       <label for="bgFile">▧ Background image</label>
-      <input id="bgFile" type="file" accept="image/*,.png,.jpg,.jpeg,.webp,.gif,.bmp">
+      <input id="bgFile" type="file" accept="image/*,.png,.jpg,.jpeg,.webp,.gif,.bmp" hidden>
       <div class="filetools">
         <button type="button" class="upload-trigger" data-pick="bgFile">📁 Choose image</button>
         <button type="button" id="removeBg">Remove background</button>
@@ -130,7 +130,7 @@ html = f"""<!doctype html>
     </div>
     <div class="upload" data-drop="cover">
       <label for="coverFile">Cover / Center image (optional)</label>
-      <input id="coverFile" type="file" accept="image/*,.png,.jpg,.jpeg,.webp,.gif,.bmp">
+      <input id="coverFile" type="file" accept="image/*,.png,.jpg,.jpeg,.webp,.gif,.bmp" hidden>
       <div class="filetools">
         <button type="button" class="upload-trigger" data-pick="coverFile">📁 Choose cover</button>
         <button type="button" id="removeCover">Remove cover</button>
@@ -139,7 +139,7 @@ html = f"""<!doctype html>
     </div>
     <div class="upload" data-drop="logo">
       <label for="logoFile">Your logo (optional)</label>
-      <input id="logoFile" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp,.gif,.svg">
+      <input id="logoFile" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp,.gif,.svg" hidden>
       <div class="filetools">
         <button type="button" class="upload-trigger" data-pick="logoFile">📁 Choose logo</button>
         <button type="button" id="removeLogo">Remove logo</button>
@@ -584,6 +584,51 @@ html = f"""<!doctype html>
 
   <p class="hint">Genuine offline frame-by-frame rendering via WebCodecs + MP4/WebM muxing. Does NOT rely on real-time audio playback, MediaRecorder, or screen recording. Preserves exact song duration and frame-accurate A/V sync. For unsupported browsers, a clear compatibility message is shown instead of falling back to real-time recording.</p>
   <div id="message" role="status" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- Official AY ALLFUN STUDIO YouTube Videos Showcase -->
+<section class="panel yt-panel" aria-label="Official YouTube Videos">
+  <div class="panel-head-row" style="margin-bottom:4px">
+    <div class="panel-title-group">
+      <h2>Official YouTube Videos</h2>
+      <span class="hint" style="margin:0">Watch bhajans, Shorts &amp; releases from @AYALLFUNSTUDIO</span>
+    </div>
+  </div>
+  <div class="yt-grid">
+    <article class="yt-card">
+      <button type="button" class="yt-media" data-yt-play="sKf_4yIJnK0" data-yt-title="प्रेम से राधे राधे बोलो | राधा-कृष्ण भजन" data-yt-url="https://youtu.be/sKf_4yIJnK0" aria-label="Play प्रेम से राधे राधे बोलो">
+        <img src="https://i.ytimg.com/vi/sKf_4yIJnK0/hqdefault.jpg" alt="प्रेम से राधे राधे बोलो | राधा-कृष्ण भजन" loading="lazy" decoding="async">
+        <span class="yt-badge">Full Video</span>
+        <span class="yt-play" aria-hidden="true">&#9654;</span>
+      </button>
+      <div class="yt-body">
+        <h3 class="yt-title" lang="hi">❤️ प्रेम से राधे राधे बोलो 🙏 | दिल छू लेने वाला राधा-कृष्ण भजन 🌸 | श्याम मिलेंगे तुमको</h3>
+        <a class="yt-watch-btn" href="https://youtu.be/sKf_4yIJnK0" target="_blank" rel="noopener noreferrer">&#9654; Watch on YouTube</a>
+      </div>
+    </article>
+    <article class="yt-card">
+      <button type="button" class="yt-media" data-yt-play="HROmPvpUxD4" data-yt-title="प्रेम से राधे राधे बोलो Short" data-yt-url="https://youtube.com/shorts/HROmPvpUxD4" aria-label="Play प्रेम से राधे राधे बोलो Short">
+        <img src="https://i.ytimg.com/vi/HROmPvpUxD4/hqdefault.jpg" alt="प्रेम से राधे राधे बोलो Short" loading="lazy" decoding="async">
+        <span class="yt-badge">Short</span>
+        <span class="yt-play" aria-hidden="true">&#9654;</span>
+      </button>
+      <div class="yt-body">
+        <h3 class="yt-title" lang="hi">❤️ प्रेम से राधे राधे बोलो 🙏 | राधा-कृष्ण भजन Short 🌸</h3>
+        <a class="yt-watch-btn" href="https://youtube.com/shorts/HROmPvpUxD4" target="_blank" rel="noopener noreferrer">&#9654; Watch on YouTube</a>
+      </div>
+    </article>
+    <article class="yt-card">
+      <button type="button" class="yt-media" data-yt-play="nM_E26o8aQg" data-yt-title="राम मिले अयोध्या में | Ram Bhajan" data-yt-url="https://youtube.com/shorts/nM_E26o8aQg" aria-label="Play राम मिले अयोध्या में">
+        <img src="https://i.ytimg.com/vi/nM_E26o8aQg/hqdefault.jpg" alt="राम मिले अयोध्या में | Ram Bhajan" loading="lazy" decoding="async">
+        <span class="yt-badge">Short</span>
+        <span class="yt-play" aria-hidden="true">&#9654;</span>
+      </button>
+      <div class="yt-body">
+        <h3 class="yt-title" lang="hi">राम मिले अयोध्या में 🙏 | Ram Bhajan | AY ALLFUN STUDIO</h3>
+        <a class="yt-watch-btn" href="https://youtube.com/shorts/nM_E26o8aQg" target="_blank" rel="noopener noreferrer">&#9654; Watch on YouTube</a>
+      </div>
+    </article>
   </div>
 </section>
 

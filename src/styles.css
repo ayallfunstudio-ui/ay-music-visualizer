@@ -7,7 +7,7 @@
   --orange: #ff9b38;
   --red: #ed1c2e;
   --text: #effcff;
-  --muted: #b8d2d7;
+  --muted: #cbe2e6;
 }
 
 * { box-sizing: border-box; }
@@ -192,6 +192,7 @@ h2 {
 }
 
 .upload input[type=file] {
+  display: none !important;
   position: absolute;
   width: 1px;
   height: 1px;
@@ -2174,3 +2175,45 @@ body.auth-locked .preview-dock.is-docked {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* Official YouTube Videos Showcase (1-col mobile, 2-col tablet, 3-col desktop) */
+.yt-panel { margin-top: 16px; }
+.yt-grid { display: grid; grid-template-columns: 1fr; gap: 14px; margin-top: 12px; }
+@media (min-width: 640px) { .yt-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 960px) { .yt-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.yt-card {
+  display: flex; flex-direction: column; overflow: hidden;
+  border-radius: 14px; background: rgba(4, 28, 34, 0.72);
+  border: 1px solid rgba(94, 234, 212, 0.22);
+}
+.yt-media {
+  position: relative; width: 100%; aspect-ratio: 16 / 9; background: #041317;
+  overflow: hidden; border: 0; padding: 0; cursor: pointer; display: block;
+}
+.yt-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.yt-media iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.yt-play {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: 52px; height: 38px; border-radius: 11px;
+  background: rgba(239, 68, 68, 0.94); color: #fff; font-size: 16px;
+  display: grid; place-items: center; padding-left: 3px;
+  box-shadow: 0 8px 20px rgba(0,0,0,.55);
+  transition: transform .15s ease, background .15s ease;
+}
+.yt-media:hover .yt-play { transform: translate(-50%, -50%) scale(1.06); background: #dc2626; }
+.yt-badge {
+  position: absolute; top: 8px; left: 8px;
+  padding: 2px 8px; border-radius: 999px;
+  font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+  background: rgba(0,0,0,.78); color: #fff; border: 1px solid rgba(255,255,255,.22);
+}
+.yt-body { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; padding: 12px 13px 13px; flex: 1; }
+.yt-title { margin: 0; font-size: 13px; line-height: 1.45; font-weight: 700; color: #effcff; }
+.yt-watch-btn {
+  display: inline-flex; align-items: center; gap: 6px; align-self: flex-start;
+  padding: 6px 12px; border-radius: 999px;
+  background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.48);
+  color: #fecaca; font-size: 11.5px; font-weight: 700; text-decoration: none;
+}
+.yt-watch-btn:hover { background: rgba(239, 68, 68, 0.28); color: #fff; }
+

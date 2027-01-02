@@ -573,7 +573,7 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
           completeSignIn({ name: u.displayName || u.email.split('@')[0], email: u.email, provider: 'google' });
           await syncFirebaseAdminSession(u);
           if (proState.isAdmin) {
-            showAppMsg(`Welcome Admin (${u.email}) — Full Access unlocked!`);
+            showAppMsg('Welcome back — Full Access unlocked!');
           }
         }
       } catch (err) {
