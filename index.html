@@ -2251,7 +2251,7 @@ body.auth-locked .preview-dock.is-docked {
   </div>
   <div class="timeline"><i id="progress"></i></div>
   <div class="row">
-    <div class="rangebox"><span class="smalllabel">VOLUME <strong id="volVal">80%</strong></span><input id="volume" class="range" type="range" min="0" max="100" value="80"></div>
+    <div class="rangebox"><span class="smalllabel">VOLUME <strong id="volVal">100%</strong></span><input id="volume" class="range" type="range" min="0" max="100" value="100"></div>
     <div class="rangebox"><span class="smalllabel">PREVIEW SEEK</span><input id="seek" class="range" type="range" min="0" max="1000" value="0"></div>
   </div>
   </div>
@@ -6194,7 +6194,7 @@ const MONETIZATION_CONFIG = {
   ADSENSE_CLIENT_ID: 'ca-pub-XXXXXXXXXXXXXXXX',
   ADSENSE_SLOT_FOOTER: '2222222222',
   RAZORPAY_KEY_ID: 'rzp_test_XXXXXXXXXXXX',   // Replace with live Razorpay key
-  SITE_DOMAIN: 'YOUR_DOMAIN_HERE',            // e.g., 'ayallfunstudio.in'
+  SITE_DOMAIN: 'www.ayallfunstudio.in',        // Live custom domain
   YOUTUBE_CHANNEL_URL: 'https://www.youtube.com/@ayallfunstudio',
   PROMO_CODE: 'AY15',
   GOOGLE_SHEET_WEBAPP_URL: '',                // Paste Google Apps Script Web App URL to log users to Google Sheets / Excel
@@ -11211,6 +11211,7 @@ async function exportOfflineVideo(opts) {
       state.audioUrl = url;
       audio.src = url;
       audio.load();
+      syncAudioVolumeFromSlider();
     } catch (_) {}
 
     // Reset stale manual timings when a different song is loaded (keep LRC timestamps if pasted)
@@ -11375,10 +11376,23 @@ async function exportOfflineVideo(opts) {
   };
 
   // --- Live Preview Audio Graph (ONLY for playback, NEVER required for export!) ---
+  function syncAudioVolumeFromSlider() {
+    const volEl = $('volume');
+    const pct = volEl ? Math.max(0, Math.min(100, Number(volEl.value))) : 100;
+    const safePct = Number.isFinite(pct) ? pct : 100;
+    audio.muted = false;
+    audio.volume = safePct / 100;
+    if ($('volVal')) $('volVal').textContent = Math.round(safePct) + '%';
+  }
+
   function ensureAudioGraph() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!window._ac) {
-      window._ac = new AC();
+      try {
+        window._ac = new AC({ latencyHint: 'playback' });
+      } catch (_) {
+        window._ac = new AC();
+      }
       window._source = window._ac.createMediaElementSource(audio);
       window._analyser = window._ac.createAnalyser();
       window._analyser.fftSize = 2048;
@@ -11386,8 +11400,9 @@ async function exportOfflineVideo(opts) {
       window._freq = new Uint8Array(window._analyser.frequencyBinCount);
       window._time = new Uint8Array(window._analyser.frequencyBinCount);
       window._peaks = new Float32Array(64);
+      // Direct parallel routing: full lossless stereo passthrough to speakers + read-only tap to analyser
+      window._source.connect(window._ac.destination);
       window._source.connect(window._analyser);
-      window._analyser.connect(window._ac.destination);
     }
     return window._ac;
   }
@@ -11402,6 +11417,7 @@ async function exportOfflineVideo(opts) {
       return;
     }
     try {
+      syncAudioVolumeFromSlider();
       await ensureAudioGraph().resume();
       await audio.play();
       $('play').textContent = 'Ⅱ Pause';
@@ -11420,8 +11436,8 @@ async function exportOfflineVideo(opts) {
   };
   if ($('dockPlay')) $('dockPlay').onclick = () => $('play').click();
   $('stop').onclick = () => { audio.pause(); audio.currentTime = 0; };
-  $('volume').oninput = e => { audio.volume = e.target.value / 100; $('volVal').textContent = e.target.value + '%'; };
-  audio.volume = 0.8;
+  $('volume').oninput = () => { syncAudioVolumeFromSlider(); };
+  syncAudioVolumeFromSlider();
   $('seek').oninput = e => {
     const dur = audio.duration || selectedDuration();
     if (dur) audio.currentTime = dur * e.target.value / 1000;

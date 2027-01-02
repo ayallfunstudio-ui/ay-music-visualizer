@@ -9,7 +9,7 @@ const MONETIZATION_CONFIG = {
   ADSENSE_CLIENT_ID: 'ca-pub-XXXXXXXXXXXXXXXX',
   ADSENSE_SLOT_FOOTER: '2222222222',
   RAZORPAY_KEY_ID: 'rzp_test_XXXXXXXXXXXX',   // Replace with live Razorpay key
-  SITE_DOMAIN: 'YOUR_DOMAIN_HERE',            // e.g., 'ayallfunstudio.in'
+  SITE_DOMAIN: 'www.ayallfunstudio.in',        // Live custom domain
   YOUTUBE_CHANNEL_URL: 'https://www.youtube.com/@ayallfunstudio',
   PROMO_CODE: 'AY15',
   GOOGLE_SHEET_WEBAPP_URL: '',                // Paste Google Apps Script Web App URL to log users to Google Sheets / Excel

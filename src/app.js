@@ -698,6 +698,7 @@
       state.audioUrl = url;
       audio.src = url;
       audio.load();
+      syncAudioVolumeFromSlider();
     } catch (_) {}
 
     // Reset stale manual timings when a different song is loaded (keep LRC timestamps if pasted)
@@ -862,10 +863,23 @@
   };
 
   // --- Live Preview Audio Graph (ONLY for playback, NEVER required for export!) ---
+  function syncAudioVolumeFromSlider() {
+    const volEl = $('volume');
+    const pct = volEl ? Math.max(0, Math.min(100, Number(volEl.value))) : 100;
+    const safePct = Number.isFinite(pct) ? pct : 100;
+    audio.muted = false;
+    audio.volume = safePct / 100;
+    if ($('volVal')) $('volVal').textContent = Math.round(safePct) + '%';
+  }
+
   function ensureAudioGraph() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!window._ac) {
-      window._ac = new AC();
+      try {
+        window._ac = new AC({ latencyHint: 'playback' });
+      } catch (_) {
+        window._ac = new AC();
+      }
       window._source = window._ac.createMediaElementSource(audio);
       window._analyser = window._ac.createAnalyser();
       window._analyser.fftSize = 2048;
@@ -873,8 +887,9 @@
       window._freq = new Uint8Array(window._analyser.frequencyBinCount);
       window._time = new Uint8Array(window._analyser.frequencyBinCount);
       window._peaks = new Float32Array(64);
+      // Direct parallel routing: full lossless stereo passthrough to speakers + read-only tap to analyser
+      window._source.connect(window._ac.destination);
       window._source.connect(window._analyser);
-      window._analyser.connect(window._ac.destination);
     }
     return window._ac;
   }
@@ -889,6 +904,7 @@
       return;
     }
     try {
+      syncAudioVolumeFromSlider();
       await ensureAudioGraph().resume();
       await audio.play();
       $('play').textContent = 'Ⅱ Pause';
@@ -907,8 +923,8 @@
   };
   if ($('dockPlay')) $('dockPlay').onclick = () => $('play').click();
   $('stop').onclick = () => { audio.pause(); audio.currentTime = 0; };
-  $('volume').oninput = e => { audio.volume = e.target.value / 100; $('volVal').textContent = e.target.value + '%'; };
-  audio.volume = 0.8;
+  $('volume').oninput = () => { syncAudioVolumeFromSlider(); };
+  syncAudioVolumeFromSlider();
   $('seek').oninput = e => {
     const dur = audio.duration || selectedDuration();
     if (dur) audio.currentTime = dur * e.target.value / 1000;

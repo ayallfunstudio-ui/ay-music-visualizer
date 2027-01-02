@@ -174,7 +174,7 @@ html = f"""<!doctype html>
   </div>
   <div class="timeline"><i id="progress"></i></div>
   <div class="row">
-    <div class="rangebox"><span class="smalllabel">VOLUME <strong id="volVal">80%</strong></span><input id="volume" class="range" type="range" min="0" max="100" value="80"></div>
+    <div class="rangebox"><span class="smalllabel">VOLUME <strong id="volVal">100%</strong></span><input id="volume" class="range" type="range" min="0" max="100" value="100"></div>
     <div class="rangebox"><span class="smalllabel">PREVIEW SEEK</span><input id="seek" class="range" type="range" min="0" max="1000" value="0"></div>
   </div>
   </div>
