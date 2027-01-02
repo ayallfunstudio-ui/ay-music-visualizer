@@ -61,16 +61,34 @@ html = f"""<!doctype html>
   </div>
   <div class="header-actions">
     <button type="button" id="openPricingBtn" class="pro-pill-btn">Go Pro</button>
+    <div class="ay-profile-wrap" id="profileWrap" hidden>
+      <button type="button" id="profileMenuBtn" class="ay-avatar-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Account menu" title="Account">
+        <span id="profileAvatarInitial">A</span>
+      </button>
+      <div id="profileMenuDropdown" class="ay-profile-menu" role="menu" hidden>
+        <div class="ay-pm-head">
+          <div class="ay-pm-avatar" id="pmAvatarCircle" aria-hidden="true">A</div>
+          <div class="ay-pm-meta">
+            <div class="ay-pm-name-row">
+              <span id="pmUserName" class="ay-pm-name">User</span>
+              <span id="accAdminPill" class="ay-pm-role" hidden>Admin</span>
+            </div>
+            <div id="accEmailText" class="ay-pm-email"></div>
+          </div>
+        </div>
+        <div class="ay-pm-divider"></div>
+        <button type="button" id="accCsvBtn" class="ay-pm-item csv" role="menuitem" hidden>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Export Users CSV</span>
+        </button>
+        <button type="button" id="signOutBtn" class="ay-pm-item logout" role="menuitem">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span>Logout / Sign Out</span>
+        </button>
+      </div>
+    </div>
   </div>
 </header>
-
-<div id="ayAccountBar" class="ay-account-bar" hidden>
-  <span class="ay-acc-dot" aria-hidden="true"></span>
-  <span id="accEmailText" class="ay-acc-email"></span>
-  <span id="accAdminPill" class="ay-acc-admin-pill" hidden>Admin</span>
-  <button type="button" id="accCsvBtn" class="ay-acc-btn csv" hidden>⬇ Export CSV</button>
-  <button type="button" id="signOutBtn" class="ay-acc-btn logout">Logout</button>
-</div>
 
 <div id="installAppBar" class="install-app-bar" hidden>
   <div class="install-app-copy">

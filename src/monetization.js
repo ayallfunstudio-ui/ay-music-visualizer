@@ -319,33 +319,77 @@ window.MONETIZATION_CONFIG = MONETIZATION_CONFIG;
     }
   }
 
-  // --- Auth UI (matches AY Audio Studio: ● email · Admin · Export CSV · Logout) ---
+  function maskEmail(email) {
+    const s = String(email || '').trim();
+    const at = s.indexOf('@');
+    if (at <= 0) return s ? '***' : '';
+    const local = s.slice(0, at);
+    const domain = s.slice(at);
+    const visible = local.length <= 2 ? local.slice(0, 1) : local.slice(0, 2);
+    return `${visible}***${domain}`;
+  }
+
+  function closeProfileMenu() {
+    const dd = $('profileMenuDropdown');
+    const btn = $('profileMenuBtn');
+    if (dd) dd.hidden = true;
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+
+  // --- Privacy-focused Header Profile Dropdown ---
   function syncAuthUI() {
     const proBtn = $('openPricingBtn');
-    const accBar = $('ayAccountBar');
+    const wrap = $('profileWrap');
+    const avInit = $('profileAvatarInitial');
+    const pmAv = $('pmAvatarCircle');
+    const pmName = $('pmUserName');
     const accEmail = $('accEmailText');
     const accAdmin = $('accAdminPill');
     const accCsv = $('accCsvBtn');
 
     const isAdmin = Boolean(proState && proState.isAdmin);
     if (proBtn) {
-      proBtn.classList.toggle('is-admin', isAdmin);
-      proBtn.textContent = isAdmin
-        ? 'Admin · Full Access'
-        : (userPlan && userPlan !== 'free') ? `★ ${userPlan.toUpperCase()}` : 'Go Pro';
+      proBtn.classList.remove('is-admin');
+      proBtn.textContent = (userPlan && userPlan !== 'free' && userPlan !== 'admin')
+        ? `★ ${userPlan.toUpperCase()}`
+        : 'Go Pro';
     }
     if (currentUser && currentUser.email && currentUser.provider === 'google') {
-      if (accBar) accBar.hidden = false;
-      if (accEmail) accEmail.textContent = currentUser.email;
+      const displayName = isAdmin ? 'Admin User' : (currentUser.name || 'Member');
+      const initial = String(displayName || currentUser.email).trim().charAt(0).toUpperCase() || 'U';
+      if (wrap) wrap.hidden = false;
+      if (avInit) avInit.textContent = initial;
+      if (pmAv) pmAv.textContent = initial;
+      if (pmName) pmName.textContent = displayName;
+      if (accEmail) accEmail.textContent = maskEmail(currentUser.email);
       if (accAdmin) accAdmin.hidden = !isAdmin;
       if (accCsv) accCsv.hidden = !isAdmin;
     } else {
-      if (accBar) accBar.hidden = true;
+      closeProfileMenu();
+      if (wrap) wrap.hidden = true;
       if (accAdmin) accAdmin.hidden = true;
       if (accCsv) accCsv.hidden = true;
     }
     syncAdsUI();
   }
+
+  if ($('profileMenuBtn')) {
+    $('profileMenuBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      const dd = $('profileMenuDropdown');
+      if (!dd) return;
+      const open = dd.hidden;
+      dd.hidden = !open;
+      $('profileMenuBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  }
+  document.addEventListener('click', (e) => {
+    const wrap = $('profileWrap');
+    if (wrap && !wrap.contains(e.target)) closeProfileMenu();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeProfileMenu();
+  });
 
   let _introDone = (() => {
     const sp = document.getElementById('ayIntro');
