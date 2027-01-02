@@ -2233,6 +2233,63 @@ body.auth-locked .preview-dock.is-docked {
 .yt-watch-btn:hover { background: rgba(239, 68, 68, 0.28); color: #fff; }
 
 
+/* Quick 16:9 YouTube / 9:16 Shorts Aspect Ratio Switcher */
+.ratio-switch-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(6, 31, 36, 0.72);
+}
+.ratio-switch-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.ratio-switch-pills {
+  display: inline-flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ratio-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid #35636b;
+  background: #0d363e;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.ratio-pill:hover {
+  border-color: var(--teal);
+  background: #134a54;
+}
+.ratio-pill.active {
+  border-color: var(--orange);
+  background: #4b3420;
+  box-shadow: 0 0 0 1px rgba(255, 155, 56, 0.45);
+  color: #fff4df;
+}
+.ratio-ico {
+  display: inline-block;
+  border: 1.8px solid currentColor;
+  border-radius: 2px;
+  opacity: 0.9;
+}
+.ratio-ico.r169 { width: 16px; height: 9px; }
+.ratio-ico.r916 { width: 9px; height: 15px; }
+
 </style>
 </head>
 <body class="intro-lock">
@@ -2374,6 +2431,19 @@ body.auth-locked .preview-dock.is-docked {
         <div class="dock-progress"><i id="dockProgress"></i></div>
         <button type="button" class="dock-btn" id="dockUnpin" title="Unpin live preview">Unpin</button>
       </div>
+    </div>
+  </div>
+  <div class="ratio-switch-bar" role="group" aria-label="Video aspect ratio">
+    <span class="ratio-switch-label">VIDEO SIZE</span>
+    <div class="ratio-switch-pills">
+      <button type="button" class="ratio-pill active" data-ratio="16:9" title="Landscape 16:9 (1280×720 / 1920×1080)">
+        <span class="ratio-ico r169" aria-hidden="true"></span>
+        <span>16:9 YouTube</span>
+      </button>
+      <button type="button" class="ratio-pill" data-ratio="9:16" title="Vertical 9:16 (720×1280 / 1080×1920)">
+        <span class="ratio-ico r916" aria-hidden="true"></span>
+        <span>9:16 Shorts</span>
+      </button>
     </div>
   </div>
   <div class="controls">
@@ -2715,6 +2785,13 @@ body.auth-locked .preview-dock.is-docked {
   <p class="duration-note">You can export videos up to 15 minutes long (full song duration is preserved automatically).</p>
   <p class="hint" id="durationHint">Upload a song to set the video duration automatically (up to 15 minutes).</p>
   <div class="row">
+    <label class="field"><span>VIDEO RATIO / FORMAT</span>
+      <select id="ratioSelect">
+        <option value="16:9" selected>16:9 · YouTube / Landscape</option>
+        <option value="9:16">9:16 · Shorts / Reels (Vertical)</option>
+        <option value="1:1">1:1 · Square (Instagram)</option>
+      </select>
+    </label>
     <label class="field"><span>EXPORT QUALITY</span>
       <select id="quality">
         <option value="720" selected>720p · HD (lighter export)</option>
@@ -11265,13 +11342,43 @@ async function exportOfflineVideo(opts) {
     refreshCapabilityBadge();
   }
 
+  function setAspectRatio(nextRatio) {
+    if (!nextRatio || !['16:9', '9:16', '1:1'].includes(nextRatio)) return;
+    const prev = state.ratio;
+    state.ratio = nextRatio;
+
+    document.querySelectorAll('[data-ratio]').forEach(x => {
+      x.classList.toggle('active', x.dataset.ratio === nextRatio);
+    });
+    if ($('ratioSelect')) $('ratioSelect').value = nextRatio;
+
+    const px = $('posX'), py = $('posY');
+    if (px && py) {
+      const curX = +px.value, curY = +py.value;
+      if (nextRatio === '9:16' && prev === '16:9' && curX === 72 && curY === 50) {
+        px.value = 50;
+        py.value = 44;
+      } else if (nextRatio === '1:1' && prev === '16:9' && curX === 72 && curY === 50) {
+        px.value = 50;
+        py.value = 48;
+      } else if (nextRatio === '16:9' && ((prev === '9:16' && curX === 50 && curY === 44) || (prev === '1:1' && curX === 50 && curY === 48))) {
+        px.value = 72;
+        py.value = 50;
+      }
+    }
+
+    applyPreviewCanvasRatio();
+    updateDuration();
+    const expSum = $('exportSummary');
+    if (expSum) expSum.textContent = `${state.ratio} · ${$('quality').value}p · ${$('fps').value} FPS`;
+  }
+
   document.querySelectorAll('[data-ratio]').forEach(b => {
-    b.onclick = () => {
-      state.ratio = b.dataset.ratio;
-      document.querySelectorAll('[data-ratio]').forEach(x => x.classList.toggle('active', x === b));
-      applyPreviewCanvasRatio();
-    };
+    b.onclick = () => setAspectRatio(b.dataset.ratio);
   });
+  if ($('ratioSelect')) {
+    $('ratioSelect').addEventListener('change', e => setAspectRatio(e.target.value));
+  }
 
   // --- Duration Pills ---
   document.querySelectorAll('[data-min]').forEach(b => {

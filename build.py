@@ -185,6 +185,19 @@ html = f"""<!doctype html>
       </div>
     </div>
   </div>
+  <div class="ratio-switch-bar" role="group" aria-label="Video aspect ratio">
+    <span class="ratio-switch-label">VIDEO SIZE</span>
+    <div class="ratio-switch-pills">
+      <button type="button" class="ratio-pill active" data-ratio="16:9" title="Landscape 16:9 (1280×720 / 1920×1080)">
+        <span class="ratio-ico r169" aria-hidden="true"></span>
+        <span>16:9 YouTube</span>
+      </button>
+      <button type="button" class="ratio-pill" data-ratio="9:16" title="Vertical 9:16 (720×1280 / 1080×1920)">
+        <span class="ratio-ico r916" aria-hidden="true"></span>
+        <span>9:16 Shorts</span>
+      </button>
+    </div>
+  </div>
   <div class="controls">
     <button type="button" class="btn primary" id="play">▶ Play</button>
     <button type="button" class="btn" id="stop">■ Stop</button>
@@ -524,6 +537,13 @@ html = f"""<!doctype html>
   <p class="duration-note">You can export videos up to 15 minutes long (full song duration is preserved automatically).</p>
   <p class="hint" id="durationHint">Upload a song to set the video duration automatically (up to 15 minutes).</p>
   <div class="row">
+    <label class="field"><span>VIDEO RATIO / FORMAT</span>
+      <select id="ratioSelect">
+        <option value="16:9" selected>16:9 · YouTube / Landscape</option>
+        <option value="9:16">9:16 · Shorts / Reels (Vertical)</option>
+        <option value="1:1">1:1 · Square (Instagram)</option>
+      </select>
+    </label>
     <label class="field"><span>EXPORT QUALITY</span>
       <select id="quality">
         <option value="720" selected>720p · HD (lighter export)</option>

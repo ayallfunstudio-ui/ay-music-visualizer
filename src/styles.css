@@ -2217,3 +2217,60 @@ body.auth-locked .preview-dock.is-docked {
 }
 .yt-watch-btn:hover { background: rgba(239, 68, 68, 0.28); color: #fff; }
 
+
+/* Quick 16:9 YouTube / 9:16 Shorts Aspect Ratio Switcher */
+.ratio-switch-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(6, 31, 36, 0.72);
+}
+.ratio-switch-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.ratio-switch-pills {
+  display: inline-flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ratio-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid #35636b;
+  background: #0d363e;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.ratio-pill:hover {
+  border-color: var(--teal);
+  background: #134a54;
+}
+.ratio-pill.active {
+  border-color: var(--orange);
+  background: #4b3420;
+  box-shadow: 0 0 0 1px rgba(255, 155, 56, 0.45);
+  color: #fff4df;
+}
+.ratio-ico {
+  display: inline-block;
+  border: 1.8px solid currentColor;
+  border-radius: 2px;
+  opacity: 0.9;
+}
+.ratio-ico.r169 { width: 16px; height: 9px; }
+.ratio-ico.r916 { width: 9px; height: 15px; }

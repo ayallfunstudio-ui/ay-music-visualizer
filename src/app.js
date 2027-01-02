@@ -531,13 +531,43 @@
     refreshCapabilityBadge();
   }
 
+  function setAspectRatio(nextRatio) {
+    if (!nextRatio || !['16:9', '9:16', '1:1'].includes(nextRatio)) return;
+    const prev = state.ratio;
+    state.ratio = nextRatio;
+
+    document.querySelectorAll('[data-ratio]').forEach(x => {
+      x.classList.toggle('active', x.dataset.ratio === nextRatio);
+    });
+    if ($('ratioSelect')) $('ratioSelect').value = nextRatio;
+
+    const px = $('posX'), py = $('posY');
+    if (px && py) {
+      const curX = +px.value, curY = +py.value;
+      if (nextRatio === '9:16' && prev === '16:9' && curX === 72 && curY === 50) {
+        px.value = 50;
+        py.value = 44;
+      } else if (nextRatio === '1:1' && prev === '16:9' && curX === 72 && curY === 50) {
+        px.value = 50;
+        py.value = 48;
+      } else if (nextRatio === '16:9' && ((prev === '9:16' && curX === 50 && curY === 44) || (prev === '1:1' && curX === 50 && curY === 48))) {
+        px.value = 72;
+        py.value = 50;
+      }
+    }
+
+    applyPreviewCanvasRatio();
+    updateDuration();
+    const expSum = $('exportSummary');
+    if (expSum) expSum.textContent = `${state.ratio} · ${$('quality').value}p · ${$('fps').value} FPS`;
+  }
+
   document.querySelectorAll('[data-ratio]').forEach(b => {
-    b.onclick = () => {
-      state.ratio = b.dataset.ratio;
-      document.querySelectorAll('[data-ratio]').forEach(x => x.classList.toggle('active', x === b));
-      applyPreviewCanvasRatio();
-    };
+    b.onclick = () => setAspectRatio(b.dataset.ratio);
   });
+  if ($('ratioSelect')) {
+    $('ratioSelect').addEventListener('change', e => setAspectRatio(e.target.value));
+  }
 
   // --- Duration Pills ---
   document.querySelectorAll('[data-min]').forEach(b => {
